@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+<meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
+<meta name="theme-color" content="#fdf7fa">
+<title>项目 · 圣光猫猫</title>
+<link rel="stylesheet" href="assets/style.css?v=1127c">
+<style>
+.project-page{max-width:760px;margin:0 auto;padding:110px 26px 60px}
+.pp-back{
+  display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+  font-family:var(--round);font-size:12px;font-weight:700;letter-spacing:1.5px;
+  color:var(--ink-soft);background:rgba(255,255,255,.55);padding:6px 16px;border-radius:999px;
+  margin-bottom:26px;transition:all .22s;
+}
+.pp-back:hover{color:var(--pink-deep);background:#fff;transform:translateX(-3px)}
+.pp-card{padding:40px 46px;border-radius:26px}
+@media(max-width:640px){.pp-card{padding:28px 22px}}
+.pp-top{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.pp-icon{
+  width:56px;height:56px;border-radius:18px;flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:25px;color:#fff;
+  background:linear-gradient(135deg,var(--pink),var(--lav));
+  box-shadow:0 6px 18px rgba(244,143,184,.35);
+}
+.pp-name{font-size:24px;font-weight:900;letter-spacing:1px;line-height:1.35}
+.pp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px}
+.pp-desc{color:var(--ink-soft);font-size:14.6px;line-height:1.8;margin-top:14px}
+.pp-body{color:#544c5c;font-size:15.2px;margin-top:18px}
+.pp-body p{margin-bottom:13px;line-height:1.8}
+.pp-body h4{font-size:16px;font-weight:900;margin:20px 0 8px;color:var(--ink)}
+.pp-body h4::before{content:'✿';color:var(--pink);margin-right:7px;font-size:13px}
+.pp-links{margin-top:22px;padding-top:18px;border-top:1.5px dashed rgba(244,143,184,.35)}
+.pp-links-title{font-family:var(--round);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--ink-soft);margin-bottom:12px}
+.pp-links-title::before{content:'✿';color:#fff;background:linear-gradient(135deg,var(--pink),var(--lav));border-radius:7px;padding:2px 6px;margin-right:8px;font-size:11px}
+.pp-link{
+  display:flex;align-items:center;gap:12px;text-decoration:none;
+  background:rgba(255,255,255,.55);border-radius:16px;padding:13px 18px;margin-bottom:10px;
+  transition:all .22s;min-width:0;
+}
+.pp-link:hover{background:#fff;transform:translateY(-2px);box-shadow:0 10px 24px rgba(196,150,180,.2)}
+.pp-link .pl-ico{
+  width:34px;height:34px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--pink),var(--lav));color:#fff;font-size:15px;
+}
+.pp-link .pl-name{font-weight:700;font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-link .pl-url{font-family:var(--round);font-size:11px;color:var(--ink-soft);letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-link .pl-go{margin-left:auto;color:var(--pink-deep);font-weight:700;font-size:12.5px;flex:none;font-family:var(--round)}
+.pp-nav{display:flex;justify-content:space-between;gap:12px;margin-top:28px}
+.pp-nav a{
+  text-decoration:none;font-size:13px;font-weight:700;color:var(--ink-soft);
+  background:rgba(255,255,255,.55);padding:10px 18px;border-radius:14px;transition:all .22s;max-width:46%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pp-nav a:hover{color:var(--pink-deep);background:#fff;transform:translateY(-2px)}
+.pp-empty{text-align:center;color:var(--ink-soft);padding:60px 0}
+</style>
+</head>
+<body data-page="projects">
+
+<div class="bg-photo"></div>
+<div class="bg-veil"></div>
+<div class="petals" id="petals"></div>
+
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="index.html"><span class="logo-mark">✿</span><span class="lname">圣光猫猫</span></a>
+    <div class="nav-links">
+      <a href="index.html">首页</a>
+      <a href="articles.html">文章</a>
+      <a href="moments.html">碎碎念</a>
+      <a href="projects.html" class="active">项目</a>
+      <a href="bilibili.html">B站</a>
+      <a href="music.html">音乐</a>
+    </div>
+  </div>
+</nav>
+
+<main class="project-page">
+  <a class="pp-back reveal in" href="projects.html">◂ 返回项目列表</a>
+  <div class="pp-card glass reveal in" id="ppCard">
+    <div class="pp-top">
+      <div class="pp-icon" id="ppIcon">✦</div>
+      <div style="min-width:0">
+        <div class="pp-name" id="ppName">加载中…</div>
+        <div class="pp-meta" id="ppMeta"></div>
+      </div>
+    </div>
+    <div class="pp-desc" id="ppDesc"></div>
+    <div class="pp-body" id="ppBody"></div>
+    <div class="pp-links" id="ppLinksBox" style="display:none">
+      <div class="pp-links-title">下载 / 相关链接</div>
+      <div id="ppLinks"></div>
+    </div>
+    <div class="pp-nav">
+      <a href="javascript:void(0)" id="ppPrev">◂ 上一个项目</a>
+      <a href="javascript:void(0)" id="ppNext">下一个项目 ▸</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <span class="foot-logo">✿ 圣光猫猫 · SHENGUANG.NEKO</span>
+    <a href="admin.html" style="font-family:var(--round);font-size:11.5px;letter-spacing:1.8px;color:var(--ink-soft);text-decoration:none" onmouseover="this.style.color='var(--pink-deep)'" onmouseout="this.style.color='var(--ink-soft)'">✎ 管理</a>
+    <span class="foot-note">© 2026 · MADE WITH KOYUN</span>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" aria-label="返回顶部">↑</button>
+
+<div class="player glass" id="player">
+  <div class="disc" id="disc"></div>
+  <div class="p-info">
+    <div class="p-title" id="pTitle">未添加曲目</div>
+    <div class="p-sub" id="pSub">MUSIC PLAYER · STANDBY</div>
+  </div>
+  <button class="p-btn" id="pBtn" aria-label="播放">▶</button>
+  <div class="p-bar"><span id="pBar"></span></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/common.js?v=1127c"></script>
+<script src="assets/content.js?v=1127c"></script>
+<script>
+const PJ_COLORS={pink:'linear-gradient(135deg,#f6a3c0,#f48fb8)',lav:'linear-gradient(135deg,#b6a6e8,#a08fd8)',mint:'linear-gradient(135deg,#8fdbcb,#7fd8c8)',gold:'linear-gradient(135deg,#ecc98a,#e0b26e)'};
+const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
+function inlineHtml(t){return esc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
+function parseBody(t){
+  const out=[];let buf=[];let list=null;
+  const flush=()=>{if(buf.length){out.push(['p',buf.join('\n')]);buf=[]}
+    if(list){out.push(['ul',list]);list=null}};
+  (t||'').split('\n').forEach(l=>{
+    if(!l.trim()){flush();return}
+    if(/^##\s*/.test(l)){flush();out.push(['h4',l.replace(/^##\s*/,'')])}
+    else if(/^[-*]\s+/.test(l)){flush();(list=list||[]).push(l.replace(/^[-*]\s+/,''))}
+    else if(/^>\s?/.test(l)){flush();out.push(['quote',l.replace(/^>\s?/,'')])}
+    else buf.push(l);
+  });
+  flush();return out;
+}
+let PJS=[];
+const params=new URLSearchParams(location.search);
+let cur=parseInt(params.get('id')||'0',10)||0;
+
+function show(i){
+  cur=i;
+  const p=PJS[cur];
+  if(!p){document.getElementById('ppName').textContent='项目不存在或已被删除';return}
+  document.title=p.name+' · 圣光猫猫';
+  const ico=document.getElementById('ppIcon');
+  ico.textContent=p.icon||'✦';
+  ico.style.background=PJ_COLORS[p.color]||PJ_COLORS.pink;
+  document.getElementById('ppName').textContent=p.name;
+  document.getElementById('ppMeta').innerHTML=
+    `<span class="pj-chip">状态 · ${esc(p.status||'待填')}</span>`+
+    (p.tags||[]).map(t=>`<span class="pj-chip">${esc(t)}</span>`).join('');
+  document.getElementById('ppDesc').textContent=p.desc||'';
+  const body=parseBody(p.detail);
+  document.getElementById('ppBody').innerHTML=body.length
+    ? body.map(([t,txt])=>{
+        if(t==='p')return `<p>${inlineHtml(txt)}</p>`;
+        if(t==='h4')return `<h4>${esc(txt)}</h4>`;
+        if(t==='quote')return `<blockquote>${inlineHtml(txt)}</blockquote>`;
+        if(t==='ul')return '<ul>'+txt.map(li=>'<li>'+inlineHtml(li)+'</li>').join('')+'</ul>';
+        return '';
+      }).join('')
+    : '';
+  /* 链接区（之后丢安装包链接进去就行） */
+  const links=(p.links||[]).filter(l=>l&&l.url);
+  const box=document.getElementById('ppLinksBox');
+  if(links.length){
+    box.style.display='';
+    document.getElementById('ppLinks').innerHTML=links.map(l=>`
+      <a class="pp-link" href="${esc(l.url)}" target="_blank" rel="noopener">
+        <span class="pl-ico">⤓</span>
+        <span style="min-width:0">
+          <span class="pl-name" style="display:block">${esc(l.name||l.url)}</span>
+          <span class="pl-url" style="display:block">${esc(l.url)}</span>
+        </span>
+        <span class="pl-go">打开 ▸</span>
+      </a>`).join('');
+  }else box.style.display='none';
+  const pv=document.getElementById('ppPrev'),nx=document.getElementById('ppNext');
+  if(PJS[cur+1]){pv.textContent='◂ '+PJS[cur+1].name;pv.style.visibility='visible'}else pv.style.visibility='hidden';
+  if(cur>0&&PJS[cur-1]){nx.textContent=PJS[cur-1].name+' ▸';nx.style.visibility='visible'}else nx.style.visibility='hidden';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('ppPrev').addEventListener('click',()=>{if(PJS[cur+1])location.href='project.html?id='+(cur+1)});
+document.getElementById('ppNext').addEventListener('click',()=>{if(cur>0)location.href='project.html?id='+(cur-1)});
+(async()=>{
+  const BLOG=await window.loadContent();
+  PJS=(BLOG&&BLOG.projects)||[];
+  if(!PJS.length){
+    document.getElementById('ppCard').innerHTML='<div class="pp-empty">还没有项目，去管理后台添加吧～</div>';
+    return;
+  }
+  show(Math.min(cur,PJS.length-1));
+})();
+</script>
+</body>
+</html>

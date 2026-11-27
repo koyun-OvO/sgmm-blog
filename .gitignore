@@ -1,0 +1,27 @@
+# ===== 密钥与敏感数据（绝不进仓库）=====
+blog/data/steam_key.txt
+blog/data/admin_password.txt
+blog/data/admin.json
+blog-cf/wrangler.toml
+
+# ===== 运行时数据 =====
+server.log
+*.tmp.json
+*.tmp.html
+blog/data/*.log
+
+# ===== 大文件（歌曲版权+体积，不入库）=====
+blog/assets/music/*.mp3
+blog-cf/public/assets/music/*.mp3
+blog/assets/avatar-origin.jpg
+
+# ===== 工具与临时 =====
+.workbuddy/
+node_modules/
+.wrangler/
+.DS_Store
+Thumbs.db
+
+# ===== 个人文档与工作区产物（不入仓库）=====
+output/
+*.docx

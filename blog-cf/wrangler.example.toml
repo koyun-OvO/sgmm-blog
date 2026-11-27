@@ -1,0 +1,16 @@
+# wrangler.toml 模板 —— 复制为 wrangler.toml 并填入你自己的值（wrangler.toml 不进 git）
+name = "sgmm-blog"
+compatibility_date = "2024-09-01"
+pages_build_output_dir = "public"
+
+[vars]
+# 管理密码的 sha256（node -e "console.log(require('crypto').createHash('sha256').update('你的密码').digest('hex'))"）
+ADMIN_HASH = "你的管理密码sha256"
+# Steam Web API Key（steamcommunity.com/dev/apikey 免费申请）
+STEAM_API_KEY = "你的SteamAPIKey"
+
+# KV 存储：留言 / 站点内容 / 登录 token
+# id 由 deploy.mjs 自动创建并回填，首次部署可留空跑一次脚本
+[[kv_namespaces]]
+binding = "BLOG_KV"
+id = "你的KV命名空间id"

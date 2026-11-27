@@ -1,0 +1,16 @@
+# Cloudflare Pages 缓存策略（精确路径，避免规则叠加）
+# JS/CSS/图片内容变更时必带 ?v= 版本号升级，可放心长缓存 7 天
+/assets/style.css
+  Cache-Control: public, max-age=604800
+/assets/common.js
+  Cache-Control: public, max-age=604800
+/assets/content.js
+  Cache-Control: public, max-age=604800
+/assets/shell.js
+  Cache-Control: public, max-age=604800
+/assets/avatar.jpg
+  Cache-Control: public, max-age=604800
+/assets/bg.jpg
+  Cache-Control: public, max-age=604800
+
+# HTML 与音乐文件保持 Pages 默认缓存（must-revalidate / 4h）

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+<meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
+<meta name="theme-color" content="#fdf7fa">
+<title>碎碎念 · 圣光猫猫</title>
+<link rel="stylesheet" href="assets/style.css?v=1127c">
+</head>
+<body data-page="moments">
+
+<div class="bg-photo"></div>
+<div class="bg-veil"></div>
+<div class="petals" id="petals"></div>
+
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="index.html"><span class="logo-mark">✿</span><span class="lname">圣光猫猫</span></a>
+    <div class="nav-links">
+      <a href="index.html">首页</a>
+      <a href="articles.html">文章</a>
+      <a href="moments.html" class="active">碎碎念</a>
+      <a href="projects.html">项目</a>
+      <a href="bilibili.html">B站</a>
+      <a href="music.html">音乐</a>
+      
+    </div>
+  </div>
+</nav>
+
+<main class="page">
+  <div class="sec-head reveal">
+    <span class="sec-bar"></span>
+    <span class="sec-title">碎碎念</span>
+    <span class="sec-no">02</span>
+    <span class="sec-en">MOMENTS</span>
+  </div>
+  <div class="moments" id="moList" data-snav="碎碎念时间线">
+    <div class="loading-slot reveal"><span class="spin-dot" style="display:inline-block;animation:spinSlow 1.2s linear infinite">✿</span> 加载中…</div>
+  </div>
+  <div class="comments" data-comments-page="moments" data-snav="留言板"></div>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <span class="foot-logo">✿ 圣光猫猫 · SHENGUANG.NEKO</span>
+    <a href="admin.html" style="font-family:var(--round);font-size:11.5px;letter-spacing:1.8px;color:var(--ink-soft);text-decoration:none" onmouseover="this.style.color='var(--pink-deep)'" onmouseout="this.style.color='var(--ink-soft)'">✎ 管理</a>
+    <span class="foot-note">© 2026 · MADE WITH KOYUN</span>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" aria-label="返回顶部">↑</button>
+
+<!-- 快捷写碎碎念 -->
+<button class="quick-mo" id="quickMo" aria-label="写碎碎念">✎</button>
+<div class="mo-mask" id="moMask">
+  <div class="mo-pop glass">
+    <!-- 第一步：验证站长身份 -->
+    <div id="moStepPwd">
+      <div class="mo-pop-title">🔒 站长验证</div>
+      <p class="mo-tip">写碎碎念前先验证一下身份呀～<br>验证通过会记住你，以后直接写</p>
+      <input class="mo-pwd" id="moPwd" type="password" placeholder="站长密码（验证过可留空直接进入）">
+      <div class="mo-pop-foot">
+        <button class="mo-cancel" id="moCancel">取消</button>
+        <button class="mo-send" id="moVerify">验证进入 ✿</button>
+      </div>
+    </div>
+    <!-- 第二步：写内容 -->
+    <div id="moStepEdit" style="display:none">
+      <div class="mo-pop-title">✿ 写碎碎念</div>
+      <input class="mo-date" id="moDate" placeholder="日期（默认今天）">
+      <textarea class="mo-text" id="moText" maxlength="500" placeholder="今天想到什么了？随手记下来～"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin:-4px 0 10px">
+        <button type="button" class="emoji-btn" id="moEmoji" title="插入表情">😊</button>
+      </div>
+      <div class="mo-pop-foot">
+        <button class="mo-cancel" id="moCancel2">取消</button>
+        <button class="mo-send" id="moSend">记下来 ✿</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 播放器 -->
+<div class="player glass" id="player">
+  <div class="disc" id="disc"></div>
+  <div class="p-info">
+    <div class="p-title" id="pTitle">未添加曲目</div>
+    <div class="p-sub" id="pSub">MUSIC PLAYER · STANDBY</div>
+  </div>
+  <button class="p-btn" id="pBtn" aria-label="播放">▶</button>
+  <div class="p-bar"><span id="pBar"></span></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/common.js?v=1127c"></script>
+<script src="assets/content.js?v=1127c"></script>
+<script>
+const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
+const list=document.getElementById('moList');
+const todayStr=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
+
+async function loadList(){
+  const BLOG=await window.loadContent();
+  const moments=(BLOG&&BLOG.moments)||[];
+  list.innerHTML=moments.map(m=>`
+    <div class="moment reveal in">
+      <div class="moment-date">${esc(m.date)}</div>
+      <div class="moment-text"><span class="dim">${esc(m.text)}</span></div>
+    </div>`).join('')||'<div class="loading-slot">还没有碎碎念，点右下角 ✎ 写一条吧</div>';
+}
+loadList();
+
+/* ---------- 快捷写碎碎念：先验证身份，再写内容 ---------- */
+const mask=document.getElementById('moMask'),
+      stepPwd=document.getElementById('moStepPwd'),
+      stepEdit=document.getElementById('moStepEdit'),
+      dateEl=document.getElementById('moDate'),
+      textEl=document.getElementById('moText'),
+      pwdEl=document.getElementById('moPwd'),
+      verifyEl=document.getElementById('moVerify'),
+      sendEl=document.getElementById('moSend');
+const REFUSES=[
+  '哼哼，密码不对哦，猫猫才不开门～ 🔒',
+  '喵？答错暗号了！圣光猫猫的小窝才不随便进 🐾',
+  '不对不对～再想想，想不起来就去问问主人吧 ✿',
+  '密码错啦！猫猫警惕地看着你 👀',
+];
+let refuseIdx=0;
+
+function showStep(step){
+  stepPwd.style.display=step==='pwd'?'':'none';
+  stepEdit.style.display=step==='edit'?'':'none';
+}
+function openPop(){
+  pwdEl.value='';
+  showStep('pwd');
+  mask.classList.add('show');
+  setTimeout(()=>pwdEl.focus(),120);
+}
+document.getElementById('quickMo').addEventListener('click',openPop);
+document.getElementById('moCancel').addEventListener('click',()=>mask.classList.remove('show'));
+document.getElementById('moCancel2').addEventListener('click',()=>mask.classList.remove('show'));
+mask.addEventListener('click',e=>{if(e.target===mask)mask.classList.remove('show')});
+
+function refuse(msg){
+  toast(msg||REFUSES[refuseIdx++%REFUSES.length]);
+  pwdEl.value='';
+  pwdEl.focus();
+}
+async function login(pwd){
+  const r=await fetch('api/admin/login',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({password:pwd})});
+  if(r.status===429){
+    const d=await r.json().catch(()=>({}));
+    refuse('错太多次啦，猫猫把门锁上了～约 '+(d.retry?Math.ceil(d.retry/60):15)+' 分钟后再试 🔒');
+    return null;
+  }
+  if(!r.ok)return null;
+  const d=await r.json();
+  localStorage.setItem('sg_token',d.token);
+  return d.token;
+}
+/* 第一步：验证 */
+async function verify(){
+  verifyEl.disabled=true;verifyEl.textContent='验证中…';
+  try{
+    const cached=localStorage.getItem('sg_token');
+    let token=null;
+    if(!pwdEl.value.trim()&&cached)token=cached;      /* 验证过：留空直接进 */
+    else if(pwdEl.value.trim())token=await login(pwdEl.value.trim());
+    if(!token){
+      localStorage.removeItem('sg_token');
+      refuse();
+    }else{
+      dateEl.value=todayStr();
+      textEl.value='';
+      showStep('edit');
+      setTimeout(()=>textEl.focus(),120);
+    }
+  }catch(e){
+    toast('网络好像开小差了，稍后再试');
+  }
+  verifyEl.disabled=false;verifyEl.textContent='验证进入 ✿';
+}
+verifyEl.addEventListener('click',verify);
+pwdEl.addEventListener('keydown',e=>{if(e.key==='Enter')verify()});
+document.getElementById('moEmoji').addEventListener('click',e=>{e.stopPropagation();window.sgEmoji.open(e.currentTarget,textEl)});
+
+/* 第二步：保存 */
+sendEl.addEventListener('click',async()=>{
+  const text=textEl.value.trim();
+  if(!text){toast('还没写内容呢～');return}
+  sendEl.disabled=true;sendEl.textContent='保存中…';
+  try{
+    const token=localStorage.getItem('sg_token')||'';
+    /* 取当前内容（保存过的优先，否则用内置数据） */
+    let content=null;
+    try{
+      const r=await fetch('api/content',{cache:'no-store'});
+      if(r.ok)content=await r.json();
+    }catch(e){}
+    if(!content||!Array.isArray(content.articles)){
+      content=JSON.parse(JSON.stringify(window.BLOG_CONTENT||{articles:[],moments:[],projects:[],site:{}}));
+    }
+    content.moments=content.moments||[];
+    content.moments.unshift({date:dateEl.value.trim()||todayStr(),text});
+    const r2=await fetch('api/content',{method:'POST',
+      headers:{'Content-Type':'application/json','x-admin-token':token},
+      body:JSON.stringify(content)});
+    if(r2.ok){
+      mask.classList.remove('show');
+      toast('已写进碎碎念 ✿');
+      loadList();
+    }else if(r2.status===401){
+      /* 登录过期：退回密码步骤重新验证 */
+      localStorage.removeItem('sg_token');
+      showStep('pwd');
+      refuse('登录过期啦，重新验证一下就好～ 🔑');
+    }else{
+      toast('保存失败啦，稍后再试试');
+    }
+  }catch(e){
+    toast('网络好像开小差了，稍后再试');
+  }
+  sendEl.disabled=false;sendEl.textContent='记下来 ✿';
+});
+</script>
+</body>
+</html>

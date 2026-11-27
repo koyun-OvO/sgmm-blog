@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+<meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
+<meta name="theme-color" content="#fdf7fa">
+<title>博客管理后台 · 圣光猫猫</title>
+<link rel="stylesheet" href="assets/style.css?v=1127c">
+<style>
+body{background:#f6f2f7}
+.admin-wrap{max-width:880px;margin:0 auto;padding:100px 22px 60px}
+.admin-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.admin-head h1{font-size:24px;font-weight:900;letter-spacing:2px}
+.admin-tip{color:var(--ink-soft);font-size:13px;background:rgba(255,255,255,.5);padding:10px 16px;border-radius:14px;margin-bottom:22px}
+.admin-tip a{color:var(--pink-deep);font-weight:700;text-decoration:none}
+
+/* 登录 */
+.gate{max-width:400px;margin:12vh auto 0;padding:36px 32px;border-radius:24px;text-align:center}
+.gate h2{font-size:20px;font-weight:900;margin-bottom:6px}
+.gate p{color:var(--ink-soft);font-size:13px;margin-bottom:20px}
+.gate input{
+  width:100%;padding:12px 16px;border-radius:14px;border:1px solid rgba(200,170,190,.35);
+  background:#fff;font-size:15px;outline:none;margin-bottom:14px;transition:border-color .2s,box-shadow .2s;
+}
+.gate input:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(244,143,184,.15)}
+
+/* 按钮 */
+.btn{
+  border:none;cursor:pointer;font-family:var(--round);font-weight:700;font-size:13.5px;letter-spacing:1px;
+  padding:11px 22px;border-radius:14px;color:#fff;
+  background:linear-gradient(135deg,var(--pink),#f7a9bd);
+  box-shadow:0 6px 16px rgba(244,143,184,.35);transition:all .22s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(244,143,184,.45)}
+.btn.gray{background:linear-gradient(135deg,#b7b0c4,#c8c2d3);box-shadow:0 6px 16px rgba(160,150,180,.3)}
+.btn.ghost{background:rgba(255,255,255,.8);color:var(--pink-deep);border:1px solid rgba(244,143,184,.4);box-shadow:none}
+.btn.sm{padding:7px 14px;font-size:12px;border-radius:11px}
+
+/* 顶部工具条 */
+.toolbar{
+  display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:18px;margin-bottom:22px;
+  background:rgba(255,255,255,.55);backdrop-filter:blur(14px);flex-wrap:wrap;
+}
+.conn-state{font-size:12.5px;color:var(--ink-soft)}
+.conn-state b.ok{color:#3aa981}
+.conn-state b.no{color:var(--pink-deep)}
+
+/* 标签页 */
+.tabs{display:flex;gap:6px;margin-bottom:20px}
+.tab{
+  padding:9px 22px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13.5px;
+  color:var(--ink-soft);background:rgba(255,255,255,.5);border:none;transition:all .22s;
+  font-family:var(--round);letter-spacing:1px;
+}
+.tab:hover{color:var(--pink-deep)}
+.tab.on{color:#fff;background:linear-gradient(135deg,var(--pink),#f6a8b8);box-shadow:0 5px 14px rgba(244,143,184,.4)}
+.pane{display:none}
+.pane.on{display:block}
+
+/* 表单 */
+.form{padding:24px 26px;border-radius:20px;background:rgba(255,255,255,.6);backdrop-filter:blur(12px)}
+.form h3{font-size:16px;font-weight:900;margin-bottom:14px}
+.f-grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media(max-width:640px){.f-grid{grid-template-columns:1fr}}
+.f-field{display:flex;flex-direction:column;gap:5px}
+.f-field label{font-size:12px;font-weight:700;color:var(--ink-soft);letter-spacing:1px}
+.f-field input{
+  padding:10px 14px;border-radius:12px;border:1px solid rgba(200,170,190,.35);
+  background:#fff;font-size:14px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.f-field input:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(244,143,184,.14)}
+.f-acts{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.save-note{font-size:12px;color:var(--ink-soft)}
+.toast{position:fixed;left:50%;bottom:40px}
+
+/* 整页预览 */
+.pv-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.pv-bar select{padding:8px 12px;border-radius:12px;border:1px solid rgba(200,170,190,.35);background:#fff;font-size:13px;outline:none}
+.pv-frame-box{border-radius:18px;overflow:hidden;background:rgba(255,255,255,.5);height:70vh;min-height:420px}
+.pv-frame-box iframe{width:100%;height:100%;border:none;background:#fff}
+.foot-acts{margin-top:26px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:720px){.admin-wrap{padding-top:90px}}
+</style>
+</head>
+<body>
+
+<div class="bg-photo" style="opacity:.35"></div>
+<div class="bg-veil"></div>
+
+<!-- 登录门 -->
+<div class="gate glass" id="gate">
+  <h2 id="gateTitle">管理员模式</h2>
+  <input type="password" id="pwInput" placeholder="管理密码" autocomplete="off">
+  <div style="display:flex;gap:10px;justify-content:center">
+    <button class="btn" id="gateBtn">进入</button>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div class="admin-wrap" id="admin" style="display:none">
+  <div class="admin-head">
+    <h1>✿ 管理员模式</h1>
+    <a class="btn ghost sm" href="index.html" style="text-decoration:none">回博客</a>
+  </div>
+  <p class="admin-tip">写文章、发碎碎念、改项目、传音乐请用 <a href="editor.html">内容编辑器 ✎</a>（各页面右下角也有入口）。这里管站点文案和整页预览。</p>
+
+  <div class="toolbar">
+    <span class="conn-state" id="connState"><b class="no">未连接博客文件夹</b> · 先连接一次，以后会自动记住</span>
+    <button class="btn sm ghost" id="pickDir">📁 连接博客文件夹</button>
+    <button class="btn sm" id="saveBtn" style="margin-left:auto">💾 保存到博客</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-pane="pSite">站点文案</button>
+    <button class="tab" data-pane="pPreview">🔍 整页预览</button>
+  </div>
+
+  <!-- 站点文案 -->
+  <div class="pane on" id="pSite">
+    <div class="form">
+      <h3>✿ 站点信息与首页文案</h3>
+      <div class="f-grid">
+        <div class="f-field"><label>站名（导航栏左上角）</label><input id="sName"></div>
+        <div class="f-field"><label>英文副标题</label><input id="sSub" placeholder="如：SHENGUANG.NEKO"></div>
+        <div class="f-field"><label>欢迎语主标题</label><input id="sWelcome" placeholder="如：我是圣光猫猫欢迎~"></div>
+        <div class="f-field"><label>欢迎语英文小字</label><input id="sWelcomeSub" placeholder="如：WELCOME TO MY LITTLE CORNER"></div>
+        <div class="f-field"><label>B站 UID</label><input id="sBiliMid"></div>
+        <div class="f-field"><label>Steam ID</label><input id="sSteamId"></div>
+      </div>
+      <div class="f-acts"><button class="btn" id="sSave">应用文案</button></div>
+    </div>
+  </div>
+
+  <!-- 整页预览 -->
+  <div class="pane" id="pPreview">
+    <div class="pv-bar">
+      <select id="pvPage">
+        <option value="index.html">首页</option>
+        <option value="articles.html">文章</option>
+        <option value="moments.html">碎碎念</option>
+        <option value="projects.html">项目</option>
+        <option value="bilibili.html">B站</option>
+      </select>
+      <button class="btn sm ghost" id="pvRefresh">↻ 刷新预览</button>
+      <span class="save-note">保存后点「刷新预览」即可看到最新效果</span>
+    </div>
+    <div class="pv-frame-box"><iframe id="pvFrame" title="整页预览"></iframe></div>
+  </div>
+
+  <div class="foot-acts">
+    <button class="btn ghost sm" id="exportBtn">⬇ 导出 content.js 备份</button>
+    <span class="save-note">文章/项目/碎碎念/音乐的增删改都在 <a href="editor.html" style="color:var(--pink-deep);font-weight:700;text-decoration:none">内容编辑器</a> 里，保存即上线。</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/content.js?v=1127c"></script>
+<script>
+/* ================= 状态 ================= */
+let data=JSON.parse(JSON.stringify(window.BLOG_CONTENT||{}));
+data.site=data.site||{};data.articles=data.articles||[];
+let dirHandle=null;
+let serverMode=false,adminToken=localStorage.getItem('sg_token')||'';
+const $=id=>document.getElementById(id);
+
+/* ================= 模式检测 ================= */
+const modeReady=(async()=>{
+  try{
+    const r=await fetch('api/content',{cache:'no-store'});
+    serverMode=r.ok;
+    if(serverMode){
+      const d=await r.json();
+      if(d&&typeof d==='object')data=JSON.parse(JSON.stringify(d));
+      data.site=data.site||{};data.articles=data.articles||[];
+    }
+  }catch(e){serverMode=false}
+  return serverMode;
+})();
+
+/* ================= 登录门 ================= */
+$('gateBtn').addEventListener('click',async()=>{
+  const pw=$('pwInput').value;
+  if(!pw)return toast('先输入密码呀');
+  await modeReady;
+  if(!serverMode){toast('本地模式下请先启动本地服务器（node server.js）再进后台');return}
+  try{
+    const r=await fetch('api/admin/login',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({password:pw})
+    });
+    if(r.ok){
+      const j=await r.json();
+      adminToken=j.token;localStorage.setItem('sg_token',adminToken);
+      toast('登录成功～');
+      enterAdmin();
+    }else if(r.status===429){
+      const j=await r.json().catch(()=>({}));
+      const min=j.retry?Math.ceil(j.retry/60):15;
+      toast('错太多次啦，已锁定，约 '+min+' 分钟后再试 🔒');
+    }else{
+      const j=await r.json().catch(()=>({}));
+      toast('密码不对～'+(j.left?('还剩 '+j.left+' 次机会'):''));
+    }
+  }catch(e){toast('连不上服务器：'+e.message)}
+});
+$('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('gateBtn').click()});
+function enterAdmin(){
+  $('gate').style.display='none';
+  $('admin').style.display='';
+  fillSite();
+  if(serverMode){
+    $('pickDir').style.display='none';
+    $('connState').innerHTML='<b class="ok">🌐 线上模式</b> · 保存直接写入服务器，全网即时生效';
+  }else{
+    restoreDir();
+  }
+}
+
+/* ================= 文件夹连接（本地模式用） ================= */
+const DB_NAME='sg-admin',STORE='handles';
+function idb(){return new Promise((res,rej)=>{
+  const r=indexedDB.open(DB_NAME,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{
+  const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,k);
+  t.oncomplete=res;t.onerror=()=>rej(t.error);
+})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{
+  const t=db.transaction(STORE,'readonly');const q=t.objectStore(STORE).get(k);
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);
+})}
+function setConn(ok){
+  $('connState').innerHTML=ok
+    ?'<b class="ok">已连接博客文件夹</b> · 点保存即直接写入'
+    :'<b class="no">未连接博客文件夹</b> · 连接后保存直接写入；未连接时保存会下载文件让你替换';
+}
+async function pickDirFn(){
+  if(!window.showDirectoryPicker){
+    toast('当前浏览器不支持直接写文件（建议用 Chrome / Edge），保存时会改为下载文件');
+    return;
+  }
+  try{
+    const h=await window.showDirectoryPicker({id:'sg-blog'});
+    try{ await h.getDirectoryHandle('assets'); }
+    catch(e){ toast('这个文件夹里没有 assets 目录——请选择博客的根文件夹（index.html 所在的那层）'); return; }
+    dirHandle=h;
+    try{await idbSet('blogDir',h)}catch(e){}
+    setConn(true);
+    toast('连接成功！以后打开后台会自动记住');
+  }catch(e){/* 用户取消 */}
+}
+async function restoreDir(){
+  try{
+    const h=await idbGet('blogDir');
+    if(!h)return;
+    const perm=await h.queryPermission({mode:'readwrite'});
+    if(perm==='granted'){dirHandle=h;setConn(true);}
+    else if(perm==='prompt'){
+      setConn(false);
+      const req=await h.requestPermission({mode:'readwrite'});
+      if(req==='granted'){dirHandle=h;setConn(true);}
+    }
+  }catch(e){}
+}
+$('pickDir').addEventListener('click',pickDirFn);
+
+/* ================= 保存 ================= */
+function serialize(d){
+  return '/* 圣光猫猫博客内容数据（由管理后台生成） */\nwindow.BLOG_CONTENT = '+JSON.stringify(d,null,2)+';\n';
+}
+async function saveAll(){
+  if(serverMode){
+    try{
+      const r=await fetch('api/content',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-admin-token':adminToken},
+        body:JSON.stringify(data)
+      });
+      if(r.status===401){
+        adminToken='';localStorage.removeItem('sg_token');
+        $('admin').style.display='none';$('gate').style.display='';
+        toast('登录已过期，请重新输入密码');return;
+      }
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      toast('✅ 已保存到服务器，前台刷新即可看到');return;
+    }catch(e){
+      toast('保存失败：'+e.message);return;
+    }
+  }
+  const text=serialize(data);
+  if(dirHandle){
+    try{
+      const ah=await dirHandle.getDirectoryHandle('assets');
+      const fh=await ah.getFileHandle('content.js',{create:true});
+      const w=await fh.createWritable();
+      await w.write(text);await w.close();
+      toast('✅ 已写入 assets/content.js，前台刷新即可看到');
+    }catch(e){
+      toast('写入失败（'+e.message+'），改为下载文件');
+      downloadContent(text);
+    }
+  }else{
+    downloadContent(text);
+    toast('已下载 content.js —— 请把它放进博客的 assets 文件夹替换原文件');
+  }
+}
+function downloadContent(text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
+  a.download='content.js';a.click();
+}
+$('saveBtn').addEventListener('click',saveAll);
+$('exportBtn').addEventListener('click',()=>downloadContent(serialize(data)));
+
+/* ================= 标签页 ================= */
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  $(t.dataset.pane).classList.add('on');
+  if(t.dataset.pane==='pPreview'&&!$('pvFrame').getAttribute('src'))pvLoad();
+}));
+
+/* ================= 站点文案 ================= */
+function fillSite(){
+  const s=data.site||{};
+  $('sName').value=s.name||'圣光猫猫';$('sSub').value=s.sub||'SHENGUANG.NEKO';
+  $('sWelcome').value=s.welcomeTitle||'';$('sWelcomeSub').value=s.welcomeSub||'';
+  $('sBiliMid').value=s.biliMid||'';$('sSteamId').value=s.steamId||'';
+}
+$('sSave').addEventListener('click',()=>{
+  data.site=Object.assign({},data.site,{
+    name:$('sName').value.trim()||'圣光猫猫',
+    sub:$('sSub').value.trim()||'SHENGUANG.NEKO',
+    welcomeTitle:$('sWelcome').value.trim(),
+    welcomeSub:$('sWelcomeSub').value.trim(),
+    biliMid:$('sBiliMid').value.trim(),
+    steamId:$('sSteamId').value.trim(),
+  });
+  toast('文案已应用，记得点「保存到博客」前台才会更新');
+});
+
+/* ================= 整页预览 ================= */
+function pvLoad(){
+  $('pvFrame').src=$('pvPage').value+'?t='+Date.now();
+}
+$('pvRefresh').addEventListener('click',pvLoad);
+$('pvPage').addEventListener('change',pvLoad);
+
+/* ================= 公共 ================= */
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+
+/* toast */
+const toastEl=document.getElementById('toast');let toastTimer;
+function toast(msg){
+  toastEl.textContent=msg;toastEl.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
