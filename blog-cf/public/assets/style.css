@@ -367,7 +367,7 @@ footer{padding:20px 26px 110px}
 .player{
   position:fixed;left:24px;bottom:24px;z-index:95;
   display:flex;align-items:center;gap:12px;padding:10px 14px 12px 10px;
-  border-radius:18px;max-width:300px;
+  border-radius:18px;width:min(300px,calc(100vw - 48px));box-sizing:border-box;
   transition:transform .25s,box-shadow .25s;
 }
 .player:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(196,150,180,.24)}
@@ -382,7 +382,7 @@ footer{padding:20px 26px 110px}
 @keyframes spinDisc{to{transform:rotate(360deg)}}
 .p-info{min-width:0;flex:1}
 .p-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-sub{font-family:var(--round);font-size:10.5px;letter-spacing:1.5px;color:var(--ink-soft)}
+.p-sub{font-family:var(--round);font-size:10.5px;letter-spacing:1.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-btn{
   width:34px;height:34px;border-radius:50%;flex:none;cursor:pointer;border:none;
   background:linear-gradient(135deg,var(--pink),#f7a9bd);color:#fff;font-size:11px;
@@ -397,7 +397,7 @@ footer{padding:20px 26px 110px}
 .p-bar::before{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:rgba(160,140,160,.18)}
 .p-bar span{display:block;height:2px;width:0%;background:linear-gradient(90deg,var(--pink),var(--lav));transition:width .15s}
 @media(max-width:720px){
-  .player{left:14px;bottom:14px;max-width:236px;padding:8px 12px 11px 8px}
+  .player{left:14px;bottom:14px;width:min(236px,calc(100vw - 84px));padding:8px 12px 11px 8px}
   .disc{width:36px;height:36px}
   .disc::before{inset:6px}
   .disc::after{inset:14px}
@@ -451,6 +451,7 @@ footer{padding:20px 26px 110px}
 .toast{
   position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);z-index:300;
   background:rgba(70,63,77,.92);color:#fff;font-size:13px;padding:11px 20px;border-radius:999px;
+  max-width:min(72vw,460px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   opacity:0;pointer-events:none;transition:all .3s;backdrop-filter:blur(6px);
   box-shadow:0 10px 30px rgba(70,63,77,.3);
 }
