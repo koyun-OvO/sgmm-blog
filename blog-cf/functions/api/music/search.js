@@ -14,7 +14,6 @@ export async function onRequestGet({ request }) {
       'Cookie': 'appver=2.9.7',
       'X-Real-IP': '116.25.146.177',
     });
-    if (u.searchParams.get('debug') === '1') return { debug: txt.slice(0, 600) };
     let d;
     try { d = JSON.parse(txt); } catch (e) { throw new Error('bad upstream'); }
     const songs = (d.result && d.result.songs) || [];

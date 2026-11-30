@@ -93,17 +93,43 @@ const inShell=()=>!!(window.__musicAPI&&window.__musicAPI.playNow);
 
 function toast(m){const t=$('lsTip');const old=t.textContent;t.textContent=m;setTimeout(()=>{if(t.textContent===m)t.textContent=old},2600)}
 
-/* ---------- 搜索 ---------- */
+/* ---------- 搜索：优先公共实例（访客直连），边缘接口兜底 ---------- */
+async function searchMeting(kw){
+  const r=await fetch('https://api.i-meto.com/meting/api?server=netease&type=search&id='+encodeURIComponent(kw));
+  if(!r.ok)throw new Error('meting '+r.status);
+  const arr=await r.json();
+  const list=(Array.isArray(arr)?arr:[]).slice(0,20).map(x=>{
+    const m=/[?&]id=(\d+)/.exec(x.url||'');
+    const id=m&&m[1];
+    return {
+      id:id||'',
+      name:x.title||'未命名',
+      artist:x.author||'',
+      album:'',
+      duration:0,
+      cover:x.pic||'',
+      url:id?('https://music.163.com/song/media/outer/url?id='+id+'.mp3'):(x.url||'')
+    };
+  }).filter(t=>t.url);
+  if(!list.length)throw new Error('meting empty');
+  return list;
+}
+async function searchEdge(kw){
+  const r=await fetch('api/music/search?kw='+encodeURIComponent(kw));
+  const d=await r.json();
+  if(!r.ok||!Array.isArray(d.tracks)||!d.tracks.length)throw new Error('edge empty');
+  return d.tracks;
+}
 async function doSearch(){
   const kw=$('lsKw').value.trim();
   if(!kw){toast('先输入歌名或歌手呀～');return}
   $('lsGo').disabled=true;$('lsGo').textContent='搜索中…';
   $('lsList').innerHTML='<div class="ls-msg">正在找歌… 🎶</div>';
   try{
-    const r=await fetch('api/music/search?kw='+encodeURIComponent(kw));
-    const d=await r.json();
-    if(!r.ok||!d.tracks)throw new Error(d.error||'search failed');
-    results=d.tracks;
+    let tracks;
+    try{tracks=await searchMeting(kw)}
+    catch(e){tracks=await searchEdge(kw)}
+    results=tracks;
     if(!results.length)$('lsList').innerHTML='<div class="ls-msg">没找到「'+esc(kw)+'」相关的歌，换个词试试？</div>';
     else render();
   }catch(e){
