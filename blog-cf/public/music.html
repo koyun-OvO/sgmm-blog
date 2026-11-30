@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1132b">
+<link rel="stylesheet" href="assets/style.css?v=1133a">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -40,7 +40,6 @@
 .side-item .si-ico{font-size:14px;width:18px;text-align:center}
 .side-item:hover{background:rgba(255,255,255,.85);color:var(--pink-deep)}
 .side-item.on{color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd);box-shadow:0 5px 14px rgba(244,143,184,.32)}
-.side-foot{padding:12px 14px 4px;font-family:var(--round);font-size:10.5px;line-height:1.7;color:var(--ink-soft)}
 .mu-main{flex:1;min-width:0}
 .mu-view{display:none}
 .mu-view.show{display:block}
@@ -167,8 +166,15 @@
   .mu-body{flex-direction:column;gap:14px}
   .mu-side{width:auto;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}
   .side-item{flex:none;padding:9px 13px}
-  .side-foot{display:none}
   .pl-head{flex-direction:column;align-items:flex-start;gap:12px}
+  /* 手机端歌单卡片缩小 */
+  .pc-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .pcard{padding:8px 8px 10px}
+  .pc-cover{font-size:26px;border-radius:10px}
+  .pc-name{font-size:12.5px;margin-top:8px}
+  .pc-sub{font-size:10px}
+  .pc-num{font-size:10px;padding:3px 8px}
+  .pc-edit button{width:22px;height:22px;font-size:11px}
 }
 </style>
 </head>
@@ -201,7 +207,7 @@
   </div>
 
   <div class="mu-top reveal">
-    <span class="mu-brand"><span class="b-dot">✿</span>ST. CAT MUSIC</span>
+    <span class="mu-brand"><span class="b-dot">✿</span>SGMM MUSIC</span>
     <button class="auth-btn" id="authBtn">🔑 管理登录</button>
   </div>
 
@@ -212,7 +218,6 @@
       <button class="side-item" data-view="im"><span class="si-ico">📥</span>导入歌单</button>
       <button class="side-item" data-view="recent"><span class="si-ico">🕘</span>最近播放</button>
       <button class="side-item" data-view="queue"><span class="si-ico">≡</span>播放列表</button>
-      <div class="side-foot">点歌名打开播放器详情<br>播不了会自动换源</div>
     </aside>
     <section class="mu-main">
 
@@ -253,7 +258,6 @@
           <button class="sr-src-btn on" data-server="tencent">QQ音乐</button>
           <button class="sr-src-btn" data-server="netease">网易云</button>
           <button class="sr-src-btn" data-server="kugou">酷狗</button>
-          <span class="im-status">播不了自动换源 · 点歌名看详情</span>
         </div>
         <div class="rows" id="srList"><div class="rows-empty">输入歌名开始搜索吧 ✿</div></div>
         <div class="sr-page" id="srPage" style="display:none">
@@ -267,7 +271,7 @@
           <input class="sr-in" id="imLink" maxlength="200" placeholder="粘贴歌单链接，如 music.163.com/#/playlist?id=6861051591">
           <button class="sr-go" id="imGo">解析歌单</button>
         </div>
-        <p class="im-tip">支持网易云 / QQ音乐 / 酷狗歌单链接（粘整段网址或纯数字 ID）。<br>解析后能给歌单起名，保存成一张卡片放在「我的歌单」里。</p>
+        <p class="im-tip">支持网易云 / QQ音乐 / 酷狗歌单链接（粘整段网址或纯数字 ID）。</p>
         <div class="sr-bar admin-only" id="imNameRow" style="display:none">
           <input class="sr-in" id="imName" maxlength="40" placeholder="给歌单起个名字">
           <button class="sr-go purple" id="imSave">保存歌单至我的歌单</button>
@@ -341,8 +345,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1132b"></script>
-<script src="assets/content.js?v=1132b"></script>
+<script src="assets/common.js?v=1133a"></script>
+<script src="assets/content.js?v=1133a"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -586,7 +590,7 @@ function renderCards(){
   });
   $('plCards').innerHTML=cards.map((c,i)=>`<div class="pcard" data-card="${i}">
     ${c.kind==='saved'?`<div class="pc-edit admin-only"><button data-ren="${escM(c.id)}" title="改名">✎</button><button data-del="${escM(c.id)}" title="删除歌单">🗑</button></div>`:''}
-    <div class="pc-cover" style="background:${c.grad}">${c.cover?`<img src="${escM(c.cover)}" alt="" onerror="this.remove()">`:''}${c.emoji}<span class="pc-num">${c.count!=null?c.count+' 首':''}</span></div>
+    <div class="pc-cover" style="background:${c.grad}">${c.cover?`<img src="${escM(c.cover)}" alt="" onerror="this.remove()">`:c.emoji}<span class="pc-num">${c.count!=null?c.count+' 首':''}</span></div>
     <div class="pc-name">${escM(c.name)}</div><div class="pc-sub">${escM(c.sub)}</div>
   </div>`).join('');
   $('plCards').querySelectorAll('[data-card]').forEach(b=>b.addEventListener('click',e=>{
@@ -603,15 +607,28 @@ function openCard(c){
   const tracks=c.kind==='legacy'
     ? kvMusic.map(x=>({name:x.name,url:x.url,artist:'',server:'netease'}))
     : (savedPlaylists.find(p=>p.id===c.id)||{}).tracks||[];
-  openDetail(c.name,tracks,c.grad,c.emoji,c.kind==='saved'?c.id:null);
+  openDetail(c.name,tracks,c.grad,c.emoji,c.kind==='saved'?c.id:null,c.cover);
 }
-function openDetail(name,tracks,grad,emoji,pid){
+function openDetail(name,tracks,grad,emoji,pid,cover){
   $('dtName').textContent=name;
   $('dtMeta').textContent=tracks.length+' 首';
-  $('dtCover').style.background=grad||GRADS[0];
-  $('dtCover').textContent=emoji||'♫';
+  /* 详情头封面：有图（歌单封面/第一首歌封面）就贴图，否则保持图标渐变 */
+  const dcv=$('dtCover');
+  if(cover){dcv.innerHTML=`<img src="${escM(cover)}" alt="" onerror="this.remove()">`;dcv.style.background=grad||GRADS[0]}
+  else{dcv.innerHTML='';dcv.textContent=emoji||'♫';dcv.style.background=grad||GRADS[0]}
   const opt={onRemove:true,removeScope:()=>pid?{kind:'saved',pid}:{kind:'legacy'}};
   listState.detail={items:tracks.slice(),page:0,el:$('dtList'),pageBar:$('dtPage'),pageNo:$('dtNo'),prev:$('dtPrev'),next:$('dtNext'),opt,empty:'歌单是空的～',pid};
+  /* 自动定位：这张歌单里有正在播放的歌就翻到那一页 */
+  const api=window.__musicAPI;
+  if(api){
+    Promise.resolve(api.getCurrent()).then(cur=>{
+      if(!cur||!cur.url)return;
+      const hit=tracks.findIndex(t=>t.url===cur.url);
+      if(hit<0)return;
+      listState.detail.page=Math.floor(hit/ROWS_PAGE);
+      renderList('detail');
+    }).catch(()=>{});
+  }
   bindPager('detail');bindRows('detail');renderList('detail');
   $('dtPlayAll').onclick=async()=>{
     const api=window.__musicAPI;if(!api||!tracks.length)return;
@@ -791,14 +808,22 @@ const SIDE_ORDER_KEY='sg_side_order';
 (function initSideDrag(){
   const side=document.querySelector('.mu-side');if(!side)return;
   const items=()=>Array.from(side.querySelectorAll('.side-item'));
-  /* 还原顺序 */
-  try{
-    const ord=JSON.parse(localStorage.getItem(SIDE_ORDER_KEY)||'[]');
+  function applyOrder(ord){
+    if(!Array.isArray(ord))return;
     ord.forEach(v=>{const el=items().find(x=>x.dataset.view===v);if(el)side.appendChild(el)});
-  }catch(e){}
-  function persist(){
+  }
+  /* 先用本地顺序还原；启动拿到服务器顺序后再覆盖（跨设备同步） */
+  try{applyOrder(JSON.parse(localStorage.getItem(SIDE_ORDER_KEY)||'[]'))}catch(e){}
+  window.__sgApplySideOrder=applyOrder;
+  async function persist(){
+    const ord=items().map(x=>x.dataset.view);
+    try{localStorage.setItem(SIDE_ORDER_KEY,JSON.stringify(ord))}catch(e){}
+    /* 管理员拖完顺手存到服务器，手机/其他设备打开时自动跟随 */
     if(!isAdmin())return;
-    try{localStorage.setItem(SIDE_ORDER_KEY,JSON.stringify(items().map(x=>x.dataset.view)))}catch(e){}
+    try{
+      const d=await getContent();
+      if(d){d.ui=Object.assign({},d.ui||{}, {sideOrder:ord});await persistContent(d)}
+    }catch(e){}
   }
   items().forEach(el=>{
     el.addEventListener('dragstart',e=>{
@@ -863,13 +888,18 @@ async function removeTrack(scope,idx){
 }
 function reopenCurrentDetail(){
   const st=listState.detail;if(!st)return;
-  if(st.pid){const p=savedPlaylists.find(x=>x.id===st.pid)||{};openDetail(p.name||'歌单',(p.tracks||[]).slice(),GRADS[0],p.emoji||'✿',st.pid)}
+  if(st.pid){const p=savedPlaylists.find(x=>x.id===st.pid)||{};const tr=(p.tracks||[]).slice();openDetail(p.name||'歌单',tr,GRADS[0],p.emoji||'✿',st.pid,p.cover||(tr[0]&&tr[0].cover)||'')}
   else{openDetail('圣光猫猫的歌单',kvMusic.map(x=>({name:x.name,url:x.url,artist:'',server:'netease'})),GRADS[0],'♫',null)}
 }
 
 /* ================= 启动 ================= */
 (async()=>{
-  await loadData();
+  const loaded=await loadData();
+  /* 服务器保存过侧栏顺序（管理员在别的设备拖过）→ 覆盖本地顺序 */
+  if(loaded&&loaded.ui&&Array.isArray(loaded.ui.sideOrder)&&window.__sgApplySideOrder){
+    window.__sgApplySideOrder(loaded.ui.sideOrder);
+    try{localStorage.setItem(SIDE_ORDER_KEY,JSON.stringify(loaded.ui.sideOrder))}catch(e){}
+  }
   renderCards();paintModes();paintAuth();applyPerm();
   /* 让侧栏拖动属性随权限变化 */
   const syncDrag=()=>document.querySelectorAll('.side-item').forEach(x=>{if(isAdmin())x.setAttribute('draggable','true');else x.removeAttribute('draggable')});

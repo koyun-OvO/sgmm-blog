@@ -403,7 +403,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
       try{
         pIdx=((i%plist.length)+plist.length)%plist.length;
         s=plist[pIdx];
-        if(pTitle)pTitle.textContent=s.name;
+        if(pTitle){pTitle.textContent=s.name;if(window.__sgMarquee)window.__sgMarquee(pTitle)}
         paintDisc(s);
         if(pSub)pSub.textContent=seekTo>0?'接续播放中…':'加载中…';
         await startAudio(s,seekTo||0);
@@ -490,6 +490,33 @@ window.__IN_FRAME__ = (window.top !== window.self);
     pBtn.addEventListener('click',()=>window.__musicAPI.toggle());
     /* 点唱片/封面：不再切歌，改为弹出「当前播放曲目」详情弹窗 */
     disc.addEventListener('click',()=>{if(window.sgPlayerDetail)window.sgPlayerDetail.open()});
+    /* 播放键左右加迷你上一首/下一首（不改变气泡尺寸，只收紧间距） */
+    if(!document.getElementById('pPrev')){
+      const mk=(id,txt,label)=>{
+        const b=document.createElement('button');
+        b.className='p-btn p-mini';b.id=id;b.textContent=txt;b.setAttribute('aria-label',label);
+        return b;
+      };
+      const prev=mk('pPrev','⏮','上一首'),next=mk('pNext','⏭','下一首');
+      prev.addEventListener('click',()=>{const a=window.__musicAPI,i=a.getIndex();a.playSong(Math.max(0,i<0?0:i-1))});
+      next.addEventListener('click',()=>window.__musicAPI.next());
+      pBtn.parentNode.insertBefore(prev,pBtn);
+      pBtn.parentNode.insertBefore(next,pBtn.nextSibling);
+    }
+    /* 歌名太长：省略号改成缓慢来回滚动 */
+    window.__sgMarquee=function(el){
+      if(!el)return;
+      const txt=el.textContent;
+      el.classList.remove('mq');
+      if(el._mqSpan){el._mqSpan.remove();el._mqSpan=null}
+      el.textContent=txt;
+      if(el.scrollWidth>el.clientWidth+4){
+        el.classList.add('mq');
+        const sp=document.createElement('span');sp.className='mq-in';sp.textContent=txt+'　　';
+        el.textContent='';el.appendChild(sp);el._mqSpan=sp;
+        requestAnimationFrame(()=>{sp.style.setProperty('--mq-x',-(sp.scrollWidth-el.clientWidth)+'px')});
+      }
+    };
 
     /* 进度条：点击 / 拖动跳转 */
     const pBarBox=pBar?pBar.parentElement:null;
@@ -517,7 +544,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
         }
         if(!plist||!plist.length)return;
         const i0=(st&&st.i>=0&&st.i<plist.length)?st.i:0;
-        if(pTitle&&plist[i0])pTitle.textContent=plist[i0].name;
+        if(pTitle&&plist[i0]){pTitle.textContent=plist[i0].name;if(window.__sgMarquee)window.__sgMarquee(pTitle)}
         paintDisc(plist[i0]);
         const t0=(st&&st.playing)?(st.t||0):0;
         if(pSub)pSub.textContent=t0>0?'接续播放中…':'自动播放中…';
