@@ -4,12 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
-<meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
+<meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单与全网搜歌，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
 <link rel="stylesheet" href="assets/style.css?v=1128a">
 <style>
-.music-page{max-width:820px;margin:0 auto;padding:110px 26px 60px}
+.music-page{max-width:860px;margin:0 auto;padding:110px 26px 60px}
+/* ===== 顶栏切换（歌单 / 搜歌），仿音乐平台左侧导航但横排 ===== */
+.mu-tabs{display:flex;gap:10px;margin:0 0 20px}
+.mu-tab{
+  border:none;cursor:pointer;font-family:var(--round);font-weight:700;font-size:13.5px;letter-spacing:1px;
+  padding:10px 22px;border-radius:999px;color:var(--ink-soft);background:rgba(255,255,255,.5);
+  box-shadow:inset 0 0 0 1.5px rgba(244,143,184,.22);transition:all .2s;
+}
+.mu-tab:hover{background:rgba(255,255,255,.8);color:var(--pink-deep)}
+.mu-tab.on{color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd);box-shadow:0 6px 16px rgba(244,143,184,.35)}
+/* ===== 歌单区 ===== */
 .pl-head{display:flex;gap:24px;align-items:flex-end;padding:26px 28px;border-radius:24px;margin-bottom:22px}
 .pl-cover{
   flex:none;width:108px;height:108px;border-radius:20px;position:relative;overflow:hidden;
@@ -29,6 +39,7 @@
   box-shadow:0 6px 16px rgba(244,143,184,.35);transition:all .2s;
 }
 .pl-play:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(244,143,184,.45)}
+/* ===== 曲目行（歌单 + 搜索结果通用） ===== */
 .pl-list{display:grid;gap:8px}
 .tr{
   display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:16px;cursor:pointer;
@@ -39,8 +50,9 @@
 .tr-idx{font-family:var(--round);font-size:13px;font-weight:700;color:var(--ink-soft);width:22px;text-align:center;flex:none}
 .tr-cover{
   flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-  font-size:18px;color:#fff;
+  font-size:18px;color:#fff;overflow:hidden;
 }
+.tr-cover img{width:100%;height:100%;object-fit:cover}
 .tr-main{flex:1;min-width:0}
 .tr-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr-name.on{color:var(--pink-deep)}
@@ -59,7 +71,56 @@
 .tr.on .tr-dur{color:var(--pink-deep)}
 .pl-empty{padding:40px;text-align:center;color:var(--ink-soft);font-size:13.5px;background:rgba(255,255,255,.4);border-radius:20px}
 .pl-tip{font-size:12px;color:var(--ink-soft);margin-top:18px;text-align:center}
+/* ===== 搜歌区 ===== */
+.mu-search{display:none}
+.mu-search.show{display:block}
+.sr-bar{display:flex;gap:10px;margin:0 0 12px}
+.sr-in{
+  flex:1;border:none;outline:none;border-radius:999px;padding:12px 20px;font-size:14.5px;
+  font-family:var(--round);color:var(--ink);background:rgba(255,255,255,.85);
+  box-shadow:inset 0 0 0 1.5px rgba(244,143,184,.35);transition:box-shadow .2s;
+}
+.sr-in:focus{box-shadow:inset 0 0 0 2px var(--pink)}
+.sr-go{
+  border:none;cursor:pointer;border-radius:999px;padding:12px 26px;font-family:var(--round);
+  font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd);
+  box-shadow:0 6px 16px rgba(244,143,184,.4);transition:transform .15s;
+}
+.sr-go:hover{transform:translateY(-2px)}
+.sr-src{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.sr-src-label{font-family:var(--round);font-size:12px;color:var(--ink-soft);letter-spacing:1px}
+.sr-src-btn{
+  border:none;cursor:pointer;font-family:var(--round);font-size:12px;font-weight:700;letter-spacing:1px;
+  padding:6px 14px;border-radius:999px;color:var(--ink-soft);background:rgba(255,255,255,.55);
+  box-shadow:inset 0 0 0 1px rgba(244,143,184,.25);transition:all .2s;
+}
+.sr-src-btn.on{color:#fff;background:linear-gradient(135deg,#b6a6e8,#a08fd8);box-shadow:0 4px 12px rgba(182,166,232,.4)}
+.sr-btn{
+  flex:none;border:none;cursor:pointer;font-family:var(--round);font-size:12px;font-weight:700;
+  border-radius:999px;padding:6px 13px;transition:transform .12s,opacity .2s;
+}
+.sr-btn.play{color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd)}
+.sr-btn.add{color:var(--pink-deep);background:rgba(244,143,184,.15)}
+.sr-btn:disabled{opacity:.45;cursor:default}
+.sr-page{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px}
+.sr-page button{
+  border:none;cursor:pointer;font-family:var(--round);font-size:12.5px;font-weight:700;
+  padding:8px 18px;border-radius:999px;color:var(--pink-deep);background:rgba(255,255,255,.7);
+  box-shadow:inset 0 0 0 1.5px rgba(244,143,184,.3);transition:all .2s;
+}
+.sr-page button:hover:not(:disabled){background:rgba(244,143,184,.18);transform:translateY(-1px)}
+.sr-page button:disabled{opacity:.4;cursor:default}
+.sr-page .pg-no{font-family:var(--round);font-size:12px;color:var(--ink-soft);letter-spacing:1px}
+.sr-tip{font-size:12px;color:var(--ink-soft);margin:12px 0 0;text-align:center}
+/* 验证浮层（收藏用） */
+.sr-mask{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(70,63,77,.35);backdrop-filter:blur(4px)}
+.sr-mask.hide{display:none}
+.sr-card{width:min(340px,88vw);border-radius:22px;padding:26px 24px;background:rgba(255,250,252,.97);box-shadow:0 18px 44px rgba(70,63,77,.3)}
+.sr-card h3{font-family:var(--round);font-size:16px;color:var(--ink);margin:0 0 12px;text-align:center}
+.sr-card .sr-in{width:100%;box-sizing:border-box;margin-bottom:10px}
+.sr-foot{display:flex;gap:10px;justify-content:center}
 @media(max-width:560px){.pl-head{flex-direction:column;align-items:flex-start;gap:16px}}
+@media (max-width:520px){.music-page{padding:84px 14px 60px}}
 </style>
 </head>
 <body data-page="music">
@@ -87,25 +148,52 @@
     <span class="sec-bar"></span>
     <span class="sec-title">音乐</span>
     <span class="sec-no">♪</span>
-    <span class="sec-en">PLAYLIST</span>
+    <span class="sec-en">MUSIC</span>
   </div>
-  <p class="page-desc reveal">我喜欢的歌都放在这里，点哪首播哪首～左下角播放器能调音量。</p>
+  <p class="page-desc reveal">我喜欢的歌放在歌单里，想听别的就切「搜歌」，全站左下角播放器跟着播。</p>
 
-  <div class="pl-head glass reveal" data-snav="歌单">
-    <div class="pl-cover">♫</div>
-    <div class="pl-info">
-      <div class="pl-kind">ST. CAT'S PLAYLIST</div>
-      <div class="pl-title">圣光猫猫的歌单</div>
-      <div class="pl-meta" id="plMeta">加载中…</div>
-      <button class="pl-play" id="plPlay">▶ 全部播放</button>
+  <div class="mu-tabs reveal">
+    <button class="mu-tab on" id="tabPl">♫ 我的歌单</button>
+    <button class="mu-tab" id="tabSr">🔍 搜歌</button>
+  </div>
+
+  <!-- ========== 歌单视图 ========== -->
+  <div id="viewPl">
+    <div class="pl-head glass reveal" data-snav="歌单">
+      <div class="pl-cover">♫</div>
+      <div class="pl-info">
+        <div class="pl-kind">ST. CAT'S PLAYLIST</div>
+        <div class="pl-title">圣光猫猫的歌单</div>
+        <div class="pl-meta" id="plMeta">加载中…</div>
+        <button class="pl-play" id="plPlay">▶ 全部播放</button>
+      </div>
     </div>
+    <div class="pl-list reveal" id="trList" data-snav="曲目列表">
+      <div class="pl-empty">歌单加载中…</div>
+    </div>
+    <p class="pl-tip reveal">想把新歌收进歌单：去「搜歌」找到后点 ♰ 收藏，或在管理后台「音乐」里登记。</p>
   </div>
 
-  <div class="pl-list reveal" id="trList" data-snav="曲目列表">
-    <div class="pl-empty">歌单加载中…</div>
+  <!-- ========== 搜歌视图 ========== -->
+  <div class="mu-search" id="viewSr">
+    <div class="sr-bar">
+      <input class="sr-in" id="srKw" maxlength="40" placeholder="歌名 / 歌手，比如：以父之名">
+      <button class="sr-go" id="srGo">搜 索</button>
+    </div>
+    <div class="sr-src">
+      <span class="sr-src-label">音源：</span>
+      <button class="sr-src-btn on" data-server="tencent">QQ音乐</button>
+      <button class="sr-src-btn" data-server="netease">网易云</button>
+      <button class="sr-src-btn" data-server="kugou">酷狗</button>
+    </div>
+    <div class="pl-list" id="srList"><div class="pl-empty">输入歌名开始搜索吧 ✿</div></div>
+    <div class="sr-page hide" id="srPage" style="display:none">
+      <button id="pgPrev">‹ 上一页</button>
+      <span class="pg-no" id="pgNo">1 / 1</span>
+      <button id="pgNext">下一页 ›</button>
+    </div>
+    <p class="sr-tip">VIP 或无版权的歌放不了就换音源试试 · 点 ♰ 收进我的歌单</p>
   </div>
-
-  <p class="pl-tip reveal">想分享新歌：把音频文件放进 assets/music/ 文件夹（或在管理后台「音乐」里登记），刷新就出现。</p>
 </main>
 
 <footer>
@@ -131,6 +219,18 @@
   <div class="p-bar"><span id="pBar"></span></div>
 </div>
 
+<!-- 收藏验证浮层 -->
+<div class="sr-mask hide" id="srMask">
+  <div class="sr-card">
+    <h3>收藏需要管理员验证 🔑</h3>
+    <input class="sr-in" id="srPwd" type="password" maxlength="40" placeholder="管理密码">
+    <div class="sr-foot">
+      <button class="sr-btn add" id="srCancel">先不了</button>
+      <button class="sr-btn play" id="srVGo">验 证</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="assets/common.js?v=1128a"></script>
@@ -139,7 +239,7 @@
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
 const ICONS=['♪','♫','✿','✦'];
-const durations=[]; /* 每首时长（秒），元数据加载后逐个填入 */
+const durations=[]; /* 歌单每首时长（秒），元数据加载后逐个填入 */
 function fmtDur(s){
   if(!isFinite(s)||s<=0)return '--:--';
   const m=Math.floor(s/60),ss=Math.floor(s%60);
@@ -152,8 +252,26 @@ function splitName(n){
 const listEl=document.getElementById('trList'),metaEl=document.getElementById('plMeta');
 let tracks=[];
 
+function toast(m){
+  const t=document.getElementById('toast');
+  if(t&&t.textContent!==undefined){t.textContent=m;t.classList.add('show');clearTimeout(toast._tm);toast._tm=setTimeout(()=>t.classList.remove('show'),2400)}
+}
+
+/* ================= 视图切换 ================= */
+const viewPl=document.getElementById('viewPl'),viewSr=document.getElementById('viewSr');
+const tabPl=document.getElementById('tabPl'),tabSr=document.getElementById('tabSr');
+function showTab(sr){
+  tabPl.classList.toggle('on',!sr);tabSr.classList.toggle('on',sr);
+  viewPl.style.display=sr?'none':'';viewSr.classList.toggle('show',sr);
+  if(sr)setTimeout(()=>document.getElementById('srKw').focus(),60);
+}
+tabPl.addEventListener('click',()=>showTab(false));
+tabSr.addEventListener('click',()=>showTab(true));
+if(/(^#|&|#)sou/.test(location.hash))showTab(true);
+
+/* ================= 歌单渲染 ================= */
 function render(){
-  if(!tracks.length){listEl.innerHTML='<div class="pl-empty">歌单还是空的～把 mp3 放进 assets/music/ 文件夹，或在管理后台「音乐」里登记一首</div>';metaEl.textContent='0 首';return}
+  if(!tracks.length){listEl.innerHTML='<div class="pl-empty">歌单还是空的～切「搜歌」找一首点 ♰ 收进来</div>';metaEl.textContent='0 首';return}
   metaEl.textContent=tracks.length+' 首 · 本地音源';
   const api=window.__musicAPI,cur=api?api.getIndex():-1,playing=api?api.isPlaying():false;
   listEl.innerHTML=tracks.map((t,i)=>{
@@ -229,6 +347,199 @@ document.getElementById('plPlay').addEventListener('click',()=>{
   if(api.getIndex()>=0)api.toggle();
   else api.playSong(0);
 });
+
+/* ================= 搜歌 ================= */
+const srList=document.getElementById('srList'),srKw=document.getElementById('srKw'),srGo=document.getElementById('srGo');
+const srPage=document.getElementById('srPage'),pgPrev=document.getElementById('pgPrev'),pgNext=document.getElementById('pgNext'),pgNo=document.getElementById('pgNo');
+const PAGE=10;
+let sKw='',sServer='tencent',sPage=0,sResults=[],srDurDone={},kvMusic=[],pendingCollect=null,myAudio=null;
+const inShell=()=>!!(window.__musicAPI&&window.__musicAPI.playNow);
+
+/* 已收藏判断以 KV 歌单为准（不是播放器临时列表，避免「点了试听就显示已收藏」） */
+async function loadKvMusic(){
+  try{
+    const r=await fetch('api/content');
+    if(r.ok){const d=await r.json();kvMusic=(d&&d.music)||[];return}
+  }catch(e){}
+  kvMusic=(window.BLOG_CONTENT&&window.BLOG_CONTENT.music)||[];
+}
+const isSaved=t=>kvMusic.some(x=>x.url===t.url);
+
+function renderResults(){
+  if(!sResults.length){
+    srList.innerHTML='<div class="pl-empty">没找到「'+escM(sKw)+'」相关的歌，换个词或换个音源试试？</div>';
+    srPage.style.display='none';return;
+  }
+  const pages=Math.ceil(sResults.length/PAGE);
+  if(sPage>=pages)sPage=pages-1;
+  const curApi=window.__musicAPI,curIdx=curApi?curApi.getIndex():-1;
+  const curPl=curApi?(curApi.getPlaylist()||[]):[];
+  const nowUrl=(curIdx>=0&&curPl[curIdx])?curPl[curIdx].url:null;
+  const slice=sResults.slice(sPage*PAGE,sPage*PAGE+PAGE);
+  srList.innerHTML=slice.map((t,k)=>{
+    const i=sPage*PAGE+k,on=nowUrl&&nowUrl===t.url,saved=isSaved(t);
+    return `<div class="tr${on?' on':''}" data-si="${i}">
+      <span class="tr-idx">${String(sPage*PAGE+k+1).padStart(2,'0')}</span>
+      ${t.cover?`<span class="tr-cover"><img src="${escM(t.cover)}" alt="" loading="lazy"></span>`:'<span class="tr-cover" style="background:'+COVERS[k%4]+'">'+ICONS[k%4]+'</span>'}
+      <div class="tr-main">
+        <div class="tr-name${on?' on':''}">${escM(t.name)}</div>
+        <div class="tr-artist">${escM(t.artist||'未知歌手')}${t.album?' · '+escM(t.album):''}</div>
+      </div>
+      <span class="tr-dur" id="srDur-${i}">${fmtDur(t.duration)}</span>
+      <button class="sr-btn play" data-play="${i}">${on?'❚❚':'▶ 播放'}</button>
+      <button class="sr-btn add" data-add="${i}" ${saved?'disabled':''}>${saved?'已收藏':'收藏 ♰'}</button>
+    </div>`;
+  }).join('');
+  srPage.style.display=pages>1?'flex':'none';
+  pgNo.textContent=(sPage+1)+' / '+pages;
+  pgPrev.disabled=sPage<=0;pgNext.disabled=sPage>=pages-1;
+  loadSrDurations(slice.map((_,k)=>sPage*PAGE+k));
+}
+
+/* 搜索结果时长：按页懒加载音频元数据（并发 3），拿到后填进对应行 */
+function loadSrDurations(idxs){
+  let p=0;
+  function next(){
+    while(p<idxs.length){
+      const i=idxs[p++];
+      if(srDurDone[i]!==undefined){continue}
+      const t=sResults[i];if(!t||!t.url)continue;
+      srDurDone[i]=-1; /* 占位防止重复 */
+      const a=new Audio();a.preload='metadata';a.src=t.url;
+      let settled=false;
+      const finish=sec=>{
+        if(settled)return;settled=true;
+        srDurDone[i]=sec;
+        const el=document.getElementById('srDur-'+i);
+        if(el)el.textContent=fmtDur(sec);
+        a.src='';setTimeout(next,0);
+      };
+      a.addEventListener('loadedmetadata',()=>finish(a.duration),{once:true});
+      a.addEventListener('error',()=>finish(NaN),{once:true});
+      setTimeout(()=>finish(NaN),12000);
+      return;
+    }
+  }
+  next();next();next();
+}
+
+async function searchSource(server,kw){
+  const r=await fetch('https://api.i-meto.com/meting/api?server='+server+'&type=search&id='+encodeURIComponent(kw));
+  if(!r.ok)throw new Error('meting '+r.status);
+  const arr=await r.json();
+  const list=(Array.isArray(arr)?arr:[]).map(x=>{
+    const url=x.url||'';
+    if(/id=undefined/.test(url))return null;
+    const m=/[?&]id=(\d+)/.exec(url);
+    const id=m&&m[1];
+    return {
+      id:id||'',
+      name:x.title||'未命名',
+      artist:x.author||'',
+      album:'',
+      duration:0,
+      cover:x.pic||'',
+      url:id&&server==='netease'?('https://music.163.com/song/media/outer/url?id='+id+'.mp3'):url
+    };
+  }).filter(t=>t&&t.url).slice(0,30);
+  if(!list.length)throw new Error('meting empty');
+  return list;
+}
+async function searchEdge(kw){ /* 网易云兜底：走自己域名的边缘接口 */
+  const r=await fetch('api/music/search?kw='+encodeURIComponent(kw));
+  const d=await r.json();
+  if(!r.ok||!Array.isArray(d.tracks)||!d.tracks.length)throw new Error('edge empty');
+  return d.tracks;
+}
+async function doSearch(){
+  const kw=srKw.value.trim();
+  if(!kw){toast('先输入歌名或歌手呀～');return}
+  sKw=kw;sPage=0;srDurDone={};
+  srGo.disabled=true;srGo.textContent='搜索中…';
+  srList.innerHTML='<div class="pl-empty">正在找歌… 🎶</div>';
+  try{
+    try{sResults=await searchSource(sServer,kw)}
+    catch(e){sResults=(sServer==='netease')?await searchEdge(kw):[]}
+    renderResults();
+    if(!sResults.length)renderResults();
+  }catch(e){
+    srList.innerHTML='<div class="pl-empty">这个音源开小差了，换一个音源试试 🥺</div>';
+    srPage.style.display='none';
+  }finally{
+    srGo.disabled=false;srGo.textContent='搜 索';
+  }
+}
+srGo.addEventListener('click',doSearch);
+srKw.addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+document.querySelectorAll('.sr-src-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.sr-src-btn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');sServer=b.dataset.server;
+  if(sResults.length)doSearch();
+}));
+pgPrev.addEventListener('click',()=>{if(sPage>0){sPage--;renderResults()}});
+pgNext.addEventListener('click',()=>{const pages=Math.ceil(sResults.length/PAGE);if(sPage<pages-1){sPage++;renderResults()}});
+
+/* 结果区点击：统一事件委托，杜绝双绑定 */
+srList.addEventListener('click',e=>{
+  const play=e.target.closest('[data-play]');
+  if(play){const t=sResults[+play.dataset.play];if(!t)return;
+    if(inShell())window.__musicAPI.playNow(t);
+    else playLocal(t);
+    return;
+  }
+  const add=e.target.closest('[data-add]');
+  if(add){collect(sResults[+add.dataset.add],add)}
+});
+
+/* 独立打开（非外壳）时：页面内小播放器兜底 */
+function playLocal(t){
+  if(!myAudio)myAudio=new Audio();
+  myAudio.pause();
+  myAudio.src=t.url;
+  myAudio.play().catch(()=>toast('这首可能要 VIP 或无版权，换一首试试～'));
+}
+
+/* ---------- 收藏到歌单（KV） ---------- */
+async function collect(t,btn){
+  let token=localStorage.getItem('sg_token')||'';
+  if(!token){pendingCollect={t,btn};document.getElementById('srMask').classList.remove('hide');document.getElementById('srPwd').focus();return}
+  btn.disabled=true;btn.textContent='收藏中…';
+  try{
+    let d=null;
+    const r=await fetch('api/content');
+    if(r.ok)d=await r.json();
+    else d=JSON.parse(JSON.stringify((window.BLOG_CONTENT&&{...window.BLOG_CONTENT,articles:window.BLOG_CONTENT.articles||[]})||{articles:[],moments:[],projects:[],music:[],site:{}}));
+    d.music=d.music||[];
+    if(d.music.some(x=>x.url===t.url)){toast('这首歌已经在歌单里啦');btn.textContent='已收藏';loadKvMusic();return}
+    d.music.push({name:t.artist?t.name+' - '+t.artist:t.name,url:t.url});
+    const r2=await fetch('api/content',{method:'POST',
+      headers:{'Content-Type':'application/json','x-admin-token':token},
+      body:JSON.stringify(d)});
+    if(r2.ok){kvMusic=d.music;toast('已收进歌单，全站播放器都能听到 ✿');btn.textContent='已收藏'}
+    else if(r2.status===401){localStorage.removeItem('sg_token');btn.disabled=false;btn.textContent='收藏 ♰';pendingCollect={t,btn};document.getElementById('srMask').classList.remove('hide');document.getElementById('srPwd').focus()}
+    else toast('保存失败，稍后再试试');
+  }catch(e){btn.disabled=false;btn.textContent='收藏 ♰';toast('网络开小差了')}
+}
+async function doVerify(){
+  const pwd=document.getElementById('srPwd').value;
+  if(!pwd){toast('先输入管理密码呀');return}
+  try{
+    const r=await fetch('api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pwd})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.ok){localStorage.setItem('sg_token',d.token);document.getElementById('srMask').classList.add('hide');document.getElementById('srPwd').value='';toast('验证通过 ✿');
+      if(pendingCollect){const pc=pendingCollect;pendingCollect=null;collect(pc.t,pc.btn)}
+    }
+    else if(r.status===429)toast('错太多次被锁啦，约 '+Math.ceil((d.retry||900)/60)+' 分钟后再试 🔒');
+    else toast('密码不对，再想想～');
+  }catch(e){toast('网络开小差了')}
+}
+document.getElementById('srVGo').addEventListener('click',doVerify);
+document.getElementById('srCancel').addEventListener('click',()=>{document.getElementById('srMask').classList.add('hide');document.getElementById('srPwd').value='';pendingCollect=null});
+document.getElementById('srPwd').addEventListener('keydown',e=>{if(e.key==='Enter')doVerify()});
+
+/* 状态变化时刷新两个视图 */
+window.__musicAPI&&window.__musicAPI.onUpdate(()=>{if(sResults.length)renderResults()});
+loadKvMusic();
 </script>
 </body>
 </html>
