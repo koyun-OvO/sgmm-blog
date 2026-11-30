@@ -224,7 +224,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
         if(el.duration){
           if(pBar)pBar.style.width=(el.currentTime/el.duration*100)+'%';
           /* 实时时间：能一眼看出「是在正常走」还是「卡住了 / 没声」 */
-          if(playing&&pSub)pSub.textContent=fmtT(el.currentTime)+' / '+fmtT(el.duration)+' · 第 '+(pIdx+1)+' 首';
+          if(playing&&pSub)pSub.textContent=fmtT(el.currentTime)+'/'+fmtT(el.duration)+' · 第'+(pIdx+1)+'首';
           const now=Date.now();
           if(now-lastSave>1000){lastSave=now;saveState()}
         }
@@ -502,6 +502,16 @@ window.__IN_FRAME__ = (window.top !== window.self);
       next.addEventListener('click',()=>window.__musicAPI.next());
       pBtn.parentNode.insertBefore(prev,pBtn);
       pBtn.parentNode.insertBefore(next,pBtn.nextSibling);
+    }
+    /* 音量：分离到气泡右侧贴着的竖向小条（上下调，不占气泡宽度） */
+    if(pBtn&&pBtn.parentElement&&!document.getElementById('pVol')){
+      const wrap=document.createElement('div');
+      wrap.className='vol-strip';wrap.title='音量';
+      const v0=(window.__musicAPI.getVolume?window.__musicAPI.getVolume():.7);
+      wrap.innerHTML='<input type="range" id="pVol" min="0" max="100" value="'+Math.round((typeof v0==='number'?v0:.7)*100)+'">';
+      pBtn.parentElement.appendChild(wrap);
+      const vin=wrap.querySelector('#pVol');
+      vin.addEventListener('input',()=>{const a=window.__musicAPI;if(a&&a.setVolume)a.setVolume(+vin.value/100)});
     }
     /* 歌名太长：省略号改成缓慢来回滚动 */
     window.__sgMarquee=function(el){
@@ -899,9 +909,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
       .sgd-ctrl #sgdPlay{width:52px;height:52px;border-radius:50%;color:#fff;font-size:16px;background:linear-gradient(135deg,var(--pink),#f7a9bd);box-shadow:0 8px 20px rgba(244,143,184,.42)}
       .sgd-modes{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
       .sgd-mode{border:none;cursor:pointer;font-family:var(--round);font-size:10.5px;font-weight:700;padding:5px 11px;border-radius:999px;color:var(--ink-soft);background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(244,143,184,.28)}
-      .sgd-mode.on{color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd)}
-      .sgd-vol{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
-      .sgd-vol input{width:46%;accent-color:var(--pink);cursor:pointer}`;
+      .sgd-mode.on{color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd)}`;
       document.head.appendChild(st);
       mask=document.createElement('div');
       mask.className='sgd-mask';
@@ -918,7 +926,6 @@ window.__IN_FRAME__ = (window.top !== window.self);
           <button id="sgdNext" aria-label="下一首">⏭</button>
         </div>
         <div class="sgd-modes" id="sgdModes"></div>
-        <div class="sgd-vol">🔊 <input type="range" id="sgdVol" min="0" max="100" value="70"></div>
       </div>`;
       document.body.appendChild(mask);
       const $=id=>document.getElementById(id);
@@ -930,7 +937,6 @@ window.__IN_FRAME__ = (window.top !== window.self);
       $('sgdPrev').addEventListener('click',async()=>{const a=window.__musicAPI;if(a&&a.getIndex){const i=a.getIndex();a.playSong(i<1?0:i-1)}setTimeout(refresh,180)});
       $('sgdSeek').addEventListener('input',()=>{seeking=true});
       $('sgdSeek').addEventListener('change',async()=>{const a=window.__musicAPI;if(a){const p=await Promise.resolve(a.getProgress?a.getProgress():{d:0});if(a.seek)a.seek((p.d||0)*(+$('sgdSeek').value/1000))}seeking=false;refresh()});
-      $('sgdVol').addEventListener('input',()=>{const a=window.__musicAPI;if(a&&a.setVolume)a.setVolume(+$('sgdVol').value/100)});
       $('sgdModes').addEventListener('click',async e=>{const b=e.target.closest('[data-mode]');if(!b)return;const a=window.__musicAPI;if(a&&a.setMode)a.setMode(b.dataset.mode);lastSig='';refresh()});
     }
 
@@ -940,11 +946,10 @@ window.__IN_FRAME__ = (window.top !== window.self);
       if(!mask||!mask.classList.contains('show'))return;
       const a=window.__musicAPI;if(!a)return;
       try{
-        const [cur,p,mode,vol]=await Promise.all([
+        const [cur,p,mode]=await Promise.all([
           Promise.resolve(a.getCurrent?a.getCurrent():null),
           Promise.resolve(a.getProgress?a.getProgress():{t:0,d:0,paused:true}),
-          Promise.resolve(a.getMode?a.getMode():'list'),
-          Promise.resolve(a.getVolume?a.getVolume():.7)
+          Promise.resolve(a.getMode?a.getMode():'list')
         ]);
         const $=id=>document.getElementById(id);
         if(cur){
@@ -961,8 +966,8 @@ window.__IN_FRAME__ = (window.top !== window.self);
           $('sgdCur').textContent=fmt(p.t);$('sgdDur').textContent=fmt(p.d);
           $('sgdPlay').textContent=p.paused?'▶':'❚❚';
         }
-        const sig=mode+'|'+(typeof vol==='number'?Math.round(vol*100):70);
-        if(sig!==lastSig){lastSig=sig;$('sgdModes').innerHTML=modesHtml(mode);if(typeof vol==='number')$('sgdVol').value=Math.round(vol*100)}
+        const sig=mode;
+        if(sig!==lastSig){lastSig=sig;$('sgdModes').innerHTML=modesHtml(mode)}
       }catch(e){}
     }
 

@@ -391,7 +391,7 @@ footer{padding:20px 26px 110px}
 .disc.has-cover:hover{box-shadow:0 4px 16px rgba(244,143,184,.55)}
 .p-info{min-width:0;flex:1}
 .p-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-sub{font-family:var(--round);font-size:10.5px;letter-spacing:1.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-sub{font-family:var(--round);font-size:10.5px;letter-spacing:.8px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-btn{
   width:34px;height:34px;border-radius:50%;flex:none;cursor:pointer;border:none;
   background:linear-gradient(135deg,var(--pink),#f7a9bd);color:#fff;font-size:11px;
@@ -409,6 +409,15 @@ footer{padding:20px 26px 110px}
 .p-title.mq{text-overflow:clip}
 .p-title.mq .mq-in{display:inline-block;animation:ptMq 9s linear 1.4s infinite alternate}
 @keyframes ptMq{to{transform:translateX(var(--mq-x,-40px))}}
+/* 音量：贴在气泡右侧的竖向小条，上下调节不占气泡宽度 */
+.vol-strip{
+  position:absolute;left:calc(100% + 6px);bottom:0;width:22px;height:96px;
+  border-radius:12px;background:rgba(255,255,255,.78);backdrop-filter:blur(8px);
+  box-shadow:0 6px 16px rgba(196,150,180,.28);display:flex;align-items:center;justify-content:center;
+  opacity:.8;transition:opacity .2s;
+}
+.vol-strip:hover,.vol-strip:focus-within{opacity:1}
+.vol-strip input[type=range]{width:96px;height:18px;transform:rotate(-90deg);accent-color:var(--pink);cursor:pointer;background:transparent}
 .p-bar{
   position:absolute;left:14px;right:14px;bottom:5px;height:10px;cursor:pointer;
   display:flex;align-items:flex-end;
@@ -423,6 +432,9 @@ footer{padding:20px 26px 110px}
   .p-title{font-size:12px}
   .p-btn{width:30px;height:30px}
   .p-btn.p-mini{width:23px;height:23px;font-size:8px}
+  .vol-strip{left:calc(100% + 5px);width:18px;height:78px}
+  .vol-strip input[type=range]{width:78px}
+  .p-sub{letter-spacing:.5px}
 }
 
 /* ---------- 返回顶部 ---------- */
