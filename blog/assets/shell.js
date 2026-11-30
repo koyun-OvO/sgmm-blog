@@ -92,6 +92,7 @@
       case 'getRecent': reply(source, d.id, api.getRecent()); break;
       case 'getProgress': reply(source, d.id, api.getProgress()); break;
       case 'getIndex':  reply(source, d.id, api.getIndex()); break;
+      case 'getCurrent':reply(source, d.id, api.getCurrent()); break;
       case 'isPlaying': reply(source, d.id, api.isPlaying()); break;
       case 'getPlaylist': reply(source, d.id, api.getPlaylist() || []); break;
       default: reply(source, d.id, null);
