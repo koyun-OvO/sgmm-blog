@@ -838,7 +838,8 @@ function renderSteam(data){
       `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_hero.jpg`,
       `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/capsule_616x353.jpg`
     ];
-    if(step<urls.length){img.dataset.step=step;img.src=urls[step];return}
+    /* step 从 1 开始：urls[step-1] 依次试 library_hero → capsule，越界才放弃 */
+    if(step<=urls.length){img.dataset.step=step;img.src=urls[step-1];return}
     img.outerHTML='<span class="gc-ico">▶</span>';
   };
   /* 游戏卡片：单行横向滚动 */

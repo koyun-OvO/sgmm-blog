@@ -14,8 +14,7 @@
 .mu-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .mu-brand{font-family:var(--round);font-weight:900;font-size:15px;letter-spacing:1px;color:var(--ink);display:flex;align-items:center;gap:8px}
 .mu-brand .b-dot{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--pink),#c9b8f0);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
-.mu-hint{font-family:var(--round);font-size:11px;color:var(--ink-soft);letter-spacing:1px;margin-left:auto}
-.auth-btn{order:2;border:none;cursor:pointer;font-family:var(--round);font-size:11px;font-weight:700;padding:7px 14px;border-radius:999px;color:var(--pink-deep);background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1.5px rgba(244,143,184,.35);transition:all .18s;white-space:nowrap}
+.auth-btn{order:2;margin-left:auto;border:none;cursor:pointer;font-family:var(--round);font-size:11px;font-weight:700;padding:7px 14px;border-radius:999px;color:var(--pink-deep);background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1.5px rgba(244,143,184,.35);transition:all .18s;white-space:nowrap}
 .auth-btn:hover{background:rgba(255,255,255,.95);transform:translateY(-1px)}
 .auth-btn.on{color:#fff;background:linear-gradient(135deg,var(--pink),#f7a9bd);box-shadow:0 5px 14px rgba(244,143,184,.32)}
 /* 侧栏拖动排序（管理员） */
@@ -197,21 +196,20 @@
   <div class="sec-head reveal">
     <span class="sec-bar"></span>
     <span class="sec-title">音乐</span>
-    <span class="sec-no">♪</span>
+    <span class="sec-no">05</span>
     <span class="sec-en">MUSIC</span>
   </div>
 
   <div class="mu-top reveal">
     <span class="mu-brand"><span class="b-dot">✿</span>ST. CAT MUSIC</span>
     <button class="auth-btn" id="authBtn">🔑 管理登录</button>
-    <span class="mu-hint">左下角是播放器 · 点歌看详情</span>
   </div>
 
   <div class="mu-body reveal">
     <aside class="mu-side">
       <button class="side-item on" data-view="pl"><span class="si-ico">♫</span>我的歌单</button>
       <button class="side-item" data-view="sr"><span class="si-ico">🔍</span>搜歌</button>
-      <button class="side-item admin-only" data-view="im"><span class="si-ico">📥</span>导入歌单</button>
+      <button class="side-item" data-view="im"><span class="si-ico">📥</span>导入歌单</button>
       <button class="side-item" data-view="recent"><span class="si-ico">🕘</span>最近播放</button>
       <button class="side-item" data-view="queue"><span class="si-ico">≡</span>播放列表</button>
       <div class="side-foot">点歌名打开播放器详情<br>播不了会自动换源</div>
@@ -539,7 +537,8 @@ function bindRows(key){
     if(e.target.closest('button'))return;
     const row=e.target.closest('[data-ri]');if(!row)return;
     const i=+row.dataset.ri;
-    if(i>=0&&st.items[i])openSong(st.items[i],key,i);
+    /* 点歌名/行：先播（播不了自动换源），再打开播放器详情 */
+    if(i>=0&&st.items[i]){playSmart(key,i);if(window.sgPlayerDetail)window.sgPlayerDetail.open()}
   });
   st.el.addEventListener('click',e=>{
     const p=e.target.closest('[data-play]');if(p){playSmart(key,+p.dataset.play);return}
@@ -579,7 +578,12 @@ const GRADS=['linear-gradient(135deg,#f9c3d6,#c9b8f0)','linear-gradient(135deg,#
 function renderCards(){
   const cards=[];
   cards.push({kind:'legacy',name:'圣光猫猫的歌单',sub:kvMusic.length+' 首 · 站内歌单',emoji:'♫',grad:GRADS[0],count:kvMusic.length});
-  savedPlaylists.forEach((p,i)=>cards.push({kind:'saved',id:p.id,name:p.name,sub:(p.tracks||[]).length+' 首 · 导入歌单',emoji:p.emoji||'✿',grad:GRADS[(i+1)%4],cover:p.cover||'',count:(p.tracks||[]).length}));
+  savedPlaylists.forEach((p,i)=>{
+    const tr=p.tracks||[];
+    /* 卡片封面：优先歌单自带封面，否则用第一首歌的封面；都没有就保持图标渐变 */
+    const cv=p.cover||(tr[0]&&tr[0].cover)||'';
+    cards.push({kind:'saved',id:p.id,name:p.name,sub:tr.length+' 首 · 导入歌单',emoji:p.emoji||'✿',grad:GRADS[(i+1)%4],cover:cv,count:tr.length});
+  });
   $('plCards').innerHTML=cards.map((c,i)=>`<div class="pcard" data-card="${i}">
     ${c.kind==='saved'?`<div class="pc-edit admin-only"><button data-ren="${escM(c.id)}" title="改名">✎</button><button data-del="${escM(c.id)}" title="删除歌单">🗑</button></div>`:''}
     <div class="pc-cover" style="background:${c.grad}">${c.cover?`<img src="${escM(c.cover)}" alt="" onerror="this.remove()">`:''}${c.emoji}<span class="pc-num">${c.count!=null?c.count+' 首':''}</span></div>
@@ -682,7 +686,7 @@ async function doImport(){
       return {name:x.title||'未命名',artist:x.author||'',album:'',duration:0,cover:x.pic||'',server:p.server,sid,url:p.server==='netease'?outerUrl(sid):null,ok:p.server==='netease'};
     }).filter(Boolean);
     listState.im.items=items;listState.im.page=0;renderList('im');
-    $('imNameRow').style.display=items.length?'flex':'none';
+    $('imNameRow').style.display=(items.length&&isAdmin())?'flex':'none';
     $('imName').value='我的歌单 '+new Date().toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'});
     $('imStatus').textContent=items.length?('解析到 '+items.length+' 首，共 '+Math.ceil(items.length/ROWS_PAGE)+' 页 · 每页 10 首'):'这个歌单是空的或没解析到';
   }catch(e){$('imList').innerHTML='<div class="rows-empty">歌单拉取失败：链接不对或接口开小差 🥺</div>'}
@@ -764,10 +768,8 @@ $('srPwd').addEventListener('keydown',e=>{if(e.key==='Enter')$('srVGo').click()}
 
 /* ================= 歌曲详情弹窗（统一走全局组件，显示当前播放曲目） ================= */
 /* 全局弹窗 window.sgPlayerDetail 在 common.js 里定义，带进出动画；
-   点歌名 / 点气泡封面都弹它，永远显示当前正在播放的歌，避免封面与进度错位。 */
-function openSong(t,key,i){
-  if(window.sgPlayerDetail){window.sgPlayerDetail.open();return}
-}
+   点歌名 / 点气泡封面都弹它，永远显示当前正在播放的歌，避免封面与进度错位。
+   点行 = playSmart（播不了自动换源）+ 打开详情，见 bindRows。 */
 
 /* ================= 管理登录 / 退出 ================= */
 function paintAuth(){
