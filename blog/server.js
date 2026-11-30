@@ -491,6 +491,37 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  /* ---- 网易云搜索（10 分钟缓存） ---- */
+  if (url.startsWith('/api/music/search')) {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    const kw = decodeURIComponent((url.match(/[?&]kw=([^&]+)/) || [])[1] || '').trim().slice(0, 60);
+    if (!kw) { res.writeHead(400); res.end('{"error":"no keyword"}'); return; }
+    const hit = getCached('musicsearch:' + kw);
+    if (hit) { res.end(JSON.stringify(hit)); return; }
+    try {
+      const r = await fetch('https://music.163.com/api/search/get/web?s=' + encodeURIComponent(kw) + '&type=1&limit=20', {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36', 'Referer': 'https://music.163.com' },
+      });
+      const d = await r.json();
+      const songs = (d.result && d.result.songs) || [];
+      const data = {
+        kw,
+        tracks: songs.map((s) => ({
+          id: s.id,
+          name: s.name || '未命名',
+          artist: (s.artists || []).map((a) => a.name).join(' / '),
+          album: (s.album && s.album.name) || '',
+          duration: Math.max(0, Math.round((s.duration || 0) / 1000)),
+          cover: (s.album && s.album.picUrl) || '',
+          url: 'https://music.163.com/song/media/outer/url?id=' + s.id + '.mp3',
+        })),
+      };
+      setCached('musicsearch:' + kw, data);
+      res.end(JSON.stringify(data));
+    } catch (e) { res.writeHead(502); res.end(JSON.stringify({ error: String(e.message || e) })); }
+    return;
+  }
+
   /* ---- QQ 音乐歌单：歌曲列表（30 分钟缓存） ---- */
   if (url.startsWith('/api/qqmusic/play')) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

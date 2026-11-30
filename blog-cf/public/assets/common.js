@@ -157,6 +157,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
         return cache.plist;
       },
       playSong:(i)=>send('playSong',[i||0]),
+      playNow:(t)=>send('playNow',[t||{}]),
       toggle:()=>send('toggle'),
       pause:()=>send('pause'),
       resume:()=>send('resume'),
@@ -407,6 +408,15 @@ window.__IN_FRAME__ = (window.top !== window.self);
         else playSong(pIdx<0?0:pIdx);
       },
       next:()=>{if(plist)playSong((pIdx<0?-1:pIdx)+1)},
+      /* 立即插播：把曲目插到当前歌后面并马上播（搜歌页用） */
+      playNow:async(t)=>{
+        if(!t||!t.url)return false;
+        const item={name:t.name||'未命名',url:t.url};
+        if(!plist||!plist.length){plist=[item];pIdx=-1}
+        else plist.splice(Math.min(pIdx+1,plist.length),0,item);
+        await playSong(pIdx+1);
+        return true;
+      },
       getIndex:()=>pIdx,
       isPlaying:()=>playing,
       getPlaylist:()=>plist,

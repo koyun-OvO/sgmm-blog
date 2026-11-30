@@ -79,6 +79,7 @@
                           .catch(() => reply(source, d.id, []));
         break;
       case 'playSong':  api.playSong(a0 || 0); reply(source, d.id, true); break;
+      case 'playNow':   api.playNow(a0 || {}); reply(source, d.id, true); pushState(true); break;
       case 'toggle':    api.toggle();          reply(source, d.id, true); break;
       case 'pause':     api.pause();           reply(source, d.id, true); break;
       case 'resume':    api.resume();          reply(source, d.id, true); break;
