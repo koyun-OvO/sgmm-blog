@@ -9,7 +9,11 @@ export async function onRequestGet({ request }) {
   if (!kw) return json({ error: 'no keyword' }, 400);
   return cachedJson(request, 'musicsearch:' + encodeURIComponent(kw), async () => {
     const api = 'https://music.163.com/api/search/get/web?s=' + encodeURIComponent(kw) + '&type=1&limit=20';
-    const txt = await fetchText(api, 12000, { 'Referer': 'https://music.163.com' });
+    const txt = await fetchText(api, 12000, {
+      'Referer': 'https://music.163.com',
+      'Cookie': 'appver=2.9.7',
+      'X-Real-IP': '116.25.146.177',
+    });
     let d;
     try { d = JSON.parse(txt); } catch (e) { throw new Error('bad upstream'); }
     const songs = (d.result && d.result.songs) || [];
