@@ -380,6 +380,15 @@ footer{padding:20px 26px 110px}
 .disc::after{content:'';position:absolute;inset:17px;border-radius:50%;background:var(--pink)}
 .disc.playing{animation:spinDisc 4s linear infinite}
 @keyframes spinDisc{to{transform:rotate(360deg)}}
+/* 有封面图时：图片圆形裁剪，隐藏唱片伪元素；播放时轻微旋转增加律动感 */
+.disc.has-cover{overflow:hidden;cursor:pointer}
+.disc.has-cover::before,.disc.has-cover::after{display:none}
+.disc.has-cover img{
+  width:100%;height:100%;object-fit:cover;border-radius:50%;
+  display:block;
+}
+.disc.has-cover.playing{animation:spinDisc 12s linear infinite}
+.disc.has-cover:hover{box-shadow:0 4px 16px rgba(244,143,184,.55)}
 .p-info{min-width:0;flex:1}
 .p-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-sub{font-family:var(--round);font-size:10.5px;letter-spacing:1.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

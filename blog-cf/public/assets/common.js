@@ -854,8 +854,8 @@ window.__IN_FRAME__ = (window.top !== window.self);
       if(mask)return;
       const st=document.createElement('style');
       st.textContent=`
-      .sgd-mask{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;background:rgba(70,63,77,.46);backdrop-filter:blur(6px);opacity:0;transition:opacity .28s}
-      .sgd-mask.show{opacity:1}
+      .sgd-mask{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;background:rgba(70,63,77,.46);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .28s}
+      .sgd-mask.show{opacity:1;pointer-events:auto}
       .sgd-card{width:min(360px,88vw);border-radius:28px;padding:26px;background:rgba(255,250,252,.99);box-shadow:0 26px 64px rgba(70,63,77,.38);text-align:center;position:relative;transform:translateY(24px) scale(.92);opacity:0;transition:transform .32s cubic-bezier(.2,.9,.3,1.2),opacity .28s}
       .sgd-mask.show .sgd-card{transform:none;opacity:1}
       .sgd-x{position:absolute;right:14px;top:12px;border:none;background:transparent;font-size:22px;cursor:pointer;color:var(--ink-soft);transition:transform .2s}

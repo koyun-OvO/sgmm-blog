@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1132a">
+<link rel="stylesheet" href="assets/style.css?v=1132b">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -154,12 +154,16 @@
 .song-modes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 .song-vol{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
 .song-vol input{width:46%;accent-color:var(--pink)}
-/* 验证浮层 */
-.sr-mask{position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;background:rgba(70,63,77,.35);backdrop-filter:blur(4px)}
-.sr-mask.hide{display:none}
-.sr-card{width:min(340px,88vw);border-radius:22px;padding:26px 24px;background:rgba(255,250,252,.97);box-shadow:0 18px 44px rgba(70,63,77,.3)}
-.sr-card h3{font-family:var(--round);font-size:16px;color:var(--ink);margin:0 0 12px;text-align:center}
-.sr-foot{display:flex;gap:10px;justify-content:center;margin-top:10px}
+/* 验证浮层（粉玻璃风 + 动画） */
+.sr-mask{position:fixed;inset:0;z-index:280;display:flex;align-items:center;justify-content:center;background:rgba(70,63,77,.42);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .26s}
+.sr-mask.show{opacity:1;pointer-events:auto}
+.sr-card{width:min(340px,88vw);border-radius:26px;padding:28px 26px 24px;background:rgba(255,250,252,.98);box-shadow:0 22px 56px rgba(70,63,77,.32);text-align:center;position:relative;transform:translateY(20px) scale(.93);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .28s}
+.sr-mask.show .sr-card{transform:none;opacity:1}
+.sr-card::before{content:'🔑';display:block;font-size:30px;margin-bottom:8px}
+.sr-card h3{font-family:var(--round);font-size:15.5px;color:var(--ink);margin:0 0 6px;letter-spacing:.5px}
+.sr-card .sr-desc{font-family:var(--round);font-size:11px;color:var(--ink-soft);letter-spacing:.5px;margin:0 0 16px}
+.sr-card .sr-in{margin:0 0 14px;text-align:center}
+.sr-foot{display:flex;gap:10px;justify-content:center;margin-top:6px}
 @media(max-width:680px){
   .mu-body{flex-direction:column;gap:14px}
   .mu-side{width:auto;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}
@@ -325,10 +329,11 @@
   <div class="p-bar"><span id="pBar"></span></div>
 </div>
 
-<div class="sr-mask hide" id="srMask">
+<div class="sr-mask" id="srMask">
   <div class="sr-card">
-    <h3>收藏需要管理员验证 🔑</h3>
-    <input class="sr-in" id="srPwd" type="password" maxlength="40" placeholder="管理密码">
+    <h3>管理员验证</h3>
+    <p class="sr-desc">输入站长密码解锁收藏 · 导入 · 编辑</p>
+    <input class="sr-in" id="srPwd" type="password" maxlength="40" placeholder="站长密码">
     <div class="sr-foot">
       <button class="tr-btn add" id="srCancel">先不了</button>
       <button class="tr-btn play" id="srVGo">验 证</button>
@@ -338,8 +343,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1132a"></script>
-<script src="assets/content.js?v=1132a"></script>
+<script src="assets/common.js?v=1132b"></script>
+<script src="assets/content.js?v=1132b"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -435,7 +440,7 @@ async function saveData(d){
 async function getContent(){const r=await fetch('api/content');if(r.ok)return r.json();return null}
 async function needToken(){
   if(token)return true;
-  $('srMask').classList.remove('hide');$('srPwd').focus();return false;
+  $('srMask').classList.add('show');$('srPwd').focus();return false;
 }
 
 /* ================= 播放方式（顺序/循环/单曲/随机） ================= */
@@ -575,8 +580,6 @@ function renderCards(){
   const cards=[];
   cards.push({kind:'legacy',name:'圣光猫猫的歌单',sub:kvMusic.length+' 首 · 站内歌单',emoji:'♫',grad:GRADS[0],count:kvMusic.length});
   savedPlaylists.forEach((p,i)=>cards.push({kind:'saved',id:p.id,name:p.name,sub:(p.tracks||[]).length+' 首 · 导入歌单',emoji:p.emoji||'✿',grad:GRADS[(i+1)%4],cover:p.cover||'',count:(p.tracks||[]).length}));
-  cards.push({kind:'recent',name:'最近播放',sub:'按时间倒序',emoji:'🕘',grad:GRADS[2]});
-  cards.push({kind:'queue',name:'当前播放列表',sub:'正在播放的队列',emoji:'≡',grad:GRADS[3]});
   $('plCards').innerHTML=cards.map((c,i)=>`<div class="pcard" data-card="${i}">
     ${c.kind==='saved'?`<div class="pc-edit admin-only"><button data-ren="${escM(c.id)}" title="改名">✎</button><button data-del="${escM(c.id)}" title="删除歌单">🗑</button></div>`:''}
     <div class="pc-cover" style="background:${c.grad}">${c.cover?`<img src="${escM(c.cover)}" alt="" onerror="this.remove()">`:''}${c.emoji}<span class="pc-num">${c.count!=null?c.count+' 首':''}</span></div>
@@ -702,7 +705,7 @@ $('imSave').addEventListener('click',async()=>{
       savedPlaylists=d.playlists;
       $('imStatus').textContent='✿ 已保存「'+name+'」到我的歌单（'+p.tracks.length+' 首）';
       renderCards();toast('歌单已保存，去「我的歌单」点卡片打开 ✿');
-    }else if(r.status===401){token='';localStorage.removeItem('sg_token');$('imStatus').textContent='验证过期，请重新输入管理密码';$('srMask').classList.remove('hide');$('srPwd').focus()}
+    }else if(r.status===401){token='';localStorage.removeItem('sg_token');$('imStatus').textContent='验证过期，请重新输入管理密码';$('srMask').classList.add('show');$('srPwd').focus()}
     else $('imStatus').textContent='保存失败，稍后再试';
   }catch(e){$('imStatus').textContent='网络开小差了'}
   finally{$('imSave').disabled=false}
@@ -715,12 +718,12 @@ bindPager('recent');bindRows('recent');bindPager('queue');bindRows('queue');
 async function loadRecent(){
   const api=window.__musicAPI;
   const arr=api?await Promise.resolve(api.getRecent()):JSON.parse(localStorage.getItem('sg_recent')||'[]');
-  listState.recent.items=(arr||[]).map(x=>({name:x.name,url:x.url,artist:'',duration:0}));
+  listState.recent.items=(arr||[]).map(x=>({name:x.name,url:x.url,cover:x.cover||'',artist:x.artist||'',duration:0}));
   listState.recent.page=0;renderList('recent');
 }
 function renderQueue(){
   const api=window.__musicAPI;
-  listState.queue.items=api?((api.getPlaylist()||[]).map(x=>({name:x.name,url:x.url,artist:'',duration:0}))):[];
+  listState.queue.items=api?((api.getPlaylist()||[]).map(x=>({name:x.name,url:x.url,cover:x.cover||'',artist:x.artist||'',duration:0}))):[];
   renderList('queue');
 }
 $('rcClear').addEventListener('click',()=>{localStorage.removeItem('sg_recent');loadRecent();toast('已清空最近播放')});
@@ -737,7 +740,7 @@ async function collectOne(t){
   d.music.push({name:t.artist?t.name+' - '+t.artist:t.name,url});
   const r=await saveData(d);
   if(r.ok){kvMusic=d.music;toast('已收进歌单 ✿');renderCards();Object.keys(listState).forEach(renderList)}
-  else if(r.status===401){token='';localStorage.removeItem('sg_token');pendingCollect=t;$('srMask').classList.remove('hide');$('srPwd').focus()}
+  else if(r.status===401){token='';localStorage.removeItem('sg_token');pendingCollect=t;$('srMask').classList.add('show');$('srPwd').focus()}
   else toast('保存失败，稍后再试试');
 }
 $('srVGo').addEventListener('click',async()=>{
@@ -747,7 +750,7 @@ $('srVGo').addEventListener('click',async()=>{
     const d=await r.json().catch(()=>({}));
     if(r.ok&&d.ok){
       token=d.token;localStorage.setItem('sg_token',token);
-      $('srMask').classList.add('hide');$('srPwd').value='';toast('验证通过，管理功能已解锁 ✿');
+      $('srMask').classList.remove('show');$('srPwd').value='';toast('验证通过，管理功能已解锁 ✿');
       applyPerm();renderCards();paintAuth();
       if(pendingCollect){const pc=pendingCollect;pendingCollect=null;collectOne(pc)}
       else if($('imNameRow').style.display!=='none'&&listState.im.items.length)$('imSave').click();
@@ -756,7 +759,7 @@ $('srVGo').addEventListener('click',async()=>{
     else toast('密码不对，再想想～');
   }catch(e){toast('网络开小差了')}
 });
-$('srCancel').addEventListener('click',()=>{$('srMask').classList.add('hide');$('srPwd').value='';pendingCollect=null});
+$('srCancel').addEventListener('click',()=>{$('srMask').classList.remove('show');$('srPwd').value='';pendingCollect=null});
 $('srPwd').addEventListener('keydown',e=>{if(e.key==='Enter')$('srVGo').click()});
 
 /* ================= 歌曲详情弹窗（统一走全局组件，显示当前播放曲目） ================= */
@@ -778,7 +781,7 @@ function logout(){
 }
 $('authBtn').addEventListener('click',()=>{
   if(isAdmin()){logout();return}
-  $('srMask').classList.remove('hide');$('srPwd').focus();
+  $('srMask').classList.add('show');$('srPwd').focus();
 });
 
 /* ================= 侧栏拖动排序（管理员，存本地） ================= */
@@ -817,7 +820,7 @@ const SIDE_ORDER_KEY='sg_side_order';
 async function persistContent(d){
   const r=await saveData(d);
   if(r.ok)return true;
-  if(r.status===401){logout();toast('验证过期，请重新登录');$('srMask').classList.remove('hide');$('srPwd').focus()}
+  if(r.status===401){logout();toast('验证过期，请重新登录');$('srMask').classList.add('show');$('srPwd').focus()}
   else toast('保存失败，稍后再试');
   return false;
 }
@@ -873,7 +876,14 @@ function reopenCurrentDetail(){
   const api=window.__musicAPI;
   if(api)Promise.resolve(api.getMode()).then(m=>{if(m){mode=m;paintModes()}}).catch(()=>{});
   if(api)api.onUpdate(()=>{
-    ['sr','im','detail','recent','queue'].forEach(k=>{if(listState[k]&&listState[k].items.length)renderList(k)});
+    if(listState.queue){
+      const ql=(api.getPlaylist()||[]).map(x=>({name:x.name,url:x.url,cover:x.cover||'',artist:x.artist||'',duration:0}));
+      if(JSON.stringify(ql.map(x=>x.url))!==JSON.stringify(listState.queue.items.map(x=>x.url))){
+        listState.queue.items=ql;listState.queue.page=Math.min(listState.queue.page,Math.max(0,Math.ceil(ql.length/ROWS_PAGE)-1));
+        if(ql.length)renderList('queue');else if(views.queue.classList.contains('show'))renderQueue();
+      }
+    }
+    ['sr','im','detail','recent'].forEach(k=>{if(listState[k]&&listState[k].items.length)renderList(k)});
   });
 })();
 </script>
