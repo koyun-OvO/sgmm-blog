@@ -80,11 +80,17 @@
         break;
       case 'playSong':  api.playSong(a0 || 0); reply(source, d.id, true); break;
       case 'playNow':   api.playNow(a0 || {}); reply(source, d.id, true); pushState(true); break;
+      case 'playList':  api.playList(Array.isArray(a0) ? a0 : [], (d.args && d.args[1]) || 0); reply(source, d.id, true); pushState(true); break;
       case 'toggle':    api.toggle();          reply(source, d.id, true); break;
       case 'pause':     api.pause();           reply(source, d.id, true); break;
       case 'resume':    api.resume();          reply(source, d.id, true); break;
       case 'next':      api.next();            reply(source, d.id, true); break;
       case 'setVolume': api.setVolume(a0);     reply(source, d.id, true); break;
+      case 'setMode':   api.setMode(a0);       reply(source, d.id, true); break;
+      case 'seek':      api.seek(a0);          reply(source, d.id, true); break;
+      case 'getMode':   reply(source, d.id, api.getMode()); break;
+      case 'getRecent': reply(source, d.id, api.getRecent()); break;
+      case 'getProgress': reply(source, d.id, api.getProgress()); break;
       case 'getIndex':  reply(source, d.id, api.getIndex()); break;
       case 'isPlaying': reply(source, d.id, api.isPlaying()); break;
       case 'getPlaylist': reply(source, d.id, api.getPlaylist() || []); break;

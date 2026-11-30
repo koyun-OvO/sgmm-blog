@@ -151,13 +151,14 @@ window.__IN_FRAME__ = (window.top !== window.self);
       }
     });
     window.__musicAPI={
-      async loadPlaylist(){
+      async       loadPlaylist(){
         const v=await send('loadPlaylist');
         if(Array.isArray(v))cache.plist=v;
         return cache.plist;
       },
       playSong:(i)=>send('playSong',[i||0]),
       playNow:(t)=>send('playNow',[t||{}]),
+      playList:(arr,i)=>send('playList',[arr||[],i||0]),
       toggle:()=>send('toggle'),
       pause:()=>send('pause'),
       resume:()=>send('resume'),
@@ -168,6 +169,11 @@ window.__IN_FRAME__ = (window.top !== window.self);
       hasAudio:()=>cache.i>=0,
       setVolume:(v)=>send('setVolume',[v]),
       getVolume:()=>cache.volume,
+      setMode:(m)=>send('setMode',[m]),
+      getMode:()=>send('getMode'),
+      getRecent:()=>send('getRecent'),
+      getProgress:()=>send('getProgress'),
+      seek:(s)=>send('seek',[s]),
       onUpdate:(cb)=>{if(typeof cb==='function')cbs.push(cb)}
     };
   }
@@ -178,6 +184,17 @@ window.__IN_FRAME__ = (window.top !== window.self);
     let el=null,actx=null,graphTried=false;
     let volume=parseFloat(localStorage.getItem('sg_vol')||'0.7');
     if(!(volume>=0&&volume<=1))volume=.7;
+    /* 播放模式：list 列表循环 / order 顺序播放 / single 单曲循环 / shuffle 随机 */
+    let playMode=localStorage.getItem('sg_play_mode')||'list';
+    const RECENT_KEY='sg_recent';
+    function pushRecent(s){
+      try{
+        const arr=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]').filter(x=>x&&x.url!==s.url);
+        arr.unshift({name:s.name,url:s.url,t:Date.now()});
+        localStorage.setItem(RECENT_KEY,JSON.stringify(arr.slice(0,80)));
+      }catch(e){}
+    }
+    function getRecent(){try{return JSON.parse(localStorage.getItem(RECENT_KEY)||'[]')}catch(e){return []}}
     const pBtn=document.getElementById('pBtn'),
           pTitle=document.getElementById('pTitle')||document.querySelector('.p-title'),
           pSub=document.getElementById('pSub'),
@@ -211,7 +228,16 @@ window.__IN_FRAME__ = (window.top !== window.self);
           if(now-lastSave>1000){lastSave=now;saveState()}
         }
       });
-      el.addEventListener('ended',()=>playSong(pIdx+1));
+      el.addEventListener('ended',()=>{
+        if(playMode==='single'){playSong(pIdx,0);return}
+        if(playMode==='order'&&pIdx>=plist.length-1){stopUI();if(pSub)pSub.textContent='列表播放完毕';return}
+        if(playMode==='shuffle'&&plist.length>1){
+          let n=pIdx;
+          while(n===pIdx)n=Math.floor(Math.random()*plist.length);
+          playSong(n);return;
+        }
+        playSong(pIdx+1);
+      });
       el.addEventListener('error',()=>{
         if(!el.getAttribute('src'))return;
         stopUI();
@@ -364,6 +390,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
         if(pTitle)pTitle.textContent=s.name;
         if(pSub)pSub.textContent=seekTo>0?'接续播放中…':'加载中…';
         await startAudio(s,seekTo||0);
+        pushRecent(s);
       }catch(e){
         stopUI();
         /* 自动播放被拦截：保留进度，等第一次点击自动续播 */
@@ -421,6 +448,19 @@ window.__IN_FRAME__ = (window.top !== window.self);
       isPlaying:()=>playing,
       getPlaylist:()=>plist,
       hasAudio:()=>!!(el&&el.getAttribute('src')),
+      /* 整列表播放：把当前队列替换成传入列表，从第 i 首开始 */
+      playList:(arr,i)=>{
+        if(!Array.isArray(arr)||!arr.length)return false;
+        plist=arr.map(x=>({name:x.name||'未命名',url:x.url||''})).filter(x=>x.url);
+        if(!plist.length)return false;
+        saveState();notify();
+        return playSong(Math.max(0,i||0));
+      },
+      setMode:(m)=>{playMode=['list','order','single','shuffle'].includes(m)?m:'list';localStorage.setItem('sg_play_mode',playMode);notify()},
+      getMode:()=>playMode,
+      getRecent:()=>getRecent(),
+      getProgress:()=>({t:el?el.currentTime||0:0,d:el&&isFinite(el.duration)?el.duration:0,paused:!playing}),
+      seek:(sec)=>{if(el&&isFinite(el.duration)){try{el.currentTime=Math.max(0,Math.min(el.duration,sec))}catch(e){}}},
       setVolume:(v)=>{volume=Math.max(0,Math.min(1,v));localStorage.setItem('sg_vol',String(volume));if(el)el.volume=volume;notify()},
       getVolume:()=>volume,
       onUpdate:(cb)=>{if(typeof cb==='function')stateCbs.push(cb)},
