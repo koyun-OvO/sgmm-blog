@@ -344,13 +344,26 @@ window.__IN_FRAME__ = (window.top !== window.self);
     /* 网易等外链可能 302 到 http:// CDN，https 页面上会被混合内容拦截（手机端尤其）。
        统一升级 https（localhost 本地开发除外）。 */
     const httpsUp=u=>{try{return (typeof u==='string'&&/^http:\/\/(?!localhost)/.test(u))?u.replace(/^http:\/\//,'https://'):u}catch(e){return u}};
+    /* httpsUp 只救第一个请求，302 落地的 http 音频在手机浏览器照样被拦（桌面 Chrome 会自动升级）
+       → 远端音频走同源代理 /api/audio，由服务端跟随 302 取流；localhost 本地无 CF Functions，保持直连 */
+    const RAW_AUDIO=/^https?:\/\/([^/]*\.)?(music\.163\.com|music\.126\.net|injahow\.cn|i-meto\.com|qq\.com|kugou\.com|kugou\.net)\//i;
+    const proxAudio=u=>{
+      try{
+        if(typeof u!=='string'||!u)return u;
+        if(u.charAt(0)==='/')return u;
+        if(/^https?:\/\/(localhost|127\.)/.test(u))return u;
+        if(!RAW_AUDIO.test(u))return httpsUp(u);
+        if(/^https?:\/\/(localhost|127\.)/.test(location.href))return httpsUp(u);
+        return '/api/audio?u='+encodeURIComponent(u);
+      }catch(e){return u}
+    };
 
     function startAudio(s,seekTo){
       const a=audioEl();
       playing=false;          /* 切歌期间关掉「中断自愈」，避免把上一首拉回来 */
       a.pause();
       a.muted=false;
-      a.src=httpsUp(s.url);
+      a.src=proxAudio(s.url);
       if(pBar)pBar.style.width='0%';
       const setPos=()=>{try{if(seekTo>0)a.currentTime=seekTo}catch(e){}};
       if(seekTo>0){

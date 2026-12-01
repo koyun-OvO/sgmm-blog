@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1134a">
+<link rel="stylesheet" href="assets/style.css?v=1201a">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -162,8 +162,11 @@
 .sr-card .sr-desc{font-family:var(--round);font-size:11px;color:var(--ink-soft);letter-spacing:.5px;margin:0 0 16px}
 .sr-card .sr-in{margin:0 0 14px;text-align:center}
 .sr-foot{display:flex;gap:10px;justify-content:center;margin-top:6px}
-@media(max-width:680px){
-  .mu-body{flex-direction:column;gap:14px}
+@media(max-width:840px){
+  /* 断点 840：手机整段 + 桌面窄窗口都堆叠；align-items 必须改 stretch，
+     否则 column 布局下 mu-main 不横向拉伸、塌到内容最小宽（卡片墙被挤小的根因） */
+  .mu-body{flex-direction:column;gap:14px;align-items:stretch}
+  .mu-main{width:100%;min-width:0;flex:none}
   /* 侧栏横滑条必须锁定一整行宽（width:100%），否则会按内容撑开把主区挤窄 */
   .mu-side{width:100%;min-width:0;flex:none;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
   .side-item{flex:none;padding:9px 12px}
@@ -335,7 +338,7 @@
 
 <button class="to-top" id="toTop" aria-label="返回顶部">↑</button>
 
-<a class="quick-mo admin-only" href="editor.html?tab=music" title="上传音乐" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:24px">＋</a>
+<a class="quick-mo admin-only" href="editor.html?tab=music" title="上传音乐" style="display:none;align-items:center;justify-content:center;text-decoration:none;font-size:24px">＋</a>
 
 <div class="player glass" id="player">
   <div class="disc" id="disc"></div>
@@ -361,8 +364,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1134a"></script>
-<script src="assets/content.js?v=1134a"></script>
+<script src="assets/common.js?v=1201a"></script>
+<script src="assets/content.js?v=1201a"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -409,17 +412,30 @@ async function neteaseMatch(t){
 }
 /* 网易外链可能 302 到 http:// CDN，https 页面（手机端尤其）会被混合内容拦截 → 统一升级 */
 function httpsUp(u){try{return (typeof u==='string'&&/^http:\/\/(?!localhost)/.test(u))?u.replace(/^http:\/\//,'https://'):u}catch(e){return u}}
+/* 302 落地后的 http 音频在手机浏览器照样被拦（桌面 Chrome 会自动升级）→
+   远端音频一律走同源代理 /api/audio（服务端跟随 302 取流），手机端彻底解决 */
+const RAW_AUDIO=/^https?:\/\/([^/]*\.)?(music\.163\.com|music\.126\.net|injahow\.cn|i-meto\.com|qq\.com|kugou\.com|kugou\.net)\//i;
+function prox(u){
+  try{
+    if(typeof u!=='string'||!u)return u;
+    if(u.charAt(0)==='/')return u;                                   /* 站内相对路径直用 */
+    if(/^https?:\/\/(localhost|127\.)/.test(u))return u;
+    if(!RAW_AUDIO.test(u))return httpsUp(u);
+    if(/^https?:\/\/(localhost|127\.)/.test(location.href))return httpsUp(u); /* 本地无 CF Functions */
+    return '/api/audio?u='+encodeURIComponent(u);
+  }catch(e){return u}
+}
 function probe(u,ms){
   return new Promise(res=>{
     const a=new Audio();a.preload='metadata';
     const to=setTimeout(()=>{a.src='';res(null)},ms||9000);
     a.addEventListener('loadedmetadata',()=>{clearTimeout(to);const d=a.duration;a.src='';res(isFinite(d)&&d>0?d:null)},{once:true});
     a.addEventListener('error',()=>{clearTimeout(to);a.src='';res(null)},{once:true});
-    a.src=httpsUp(u);
+    a.src=prox(u);
   });
 }
 async function candidates(t){
-  const list=[];const push=u=>{if(u){u=httpsUp(u);if(!list.includes(u))list.push(u)}};
+  const list=[];const push=u=>{if(u){u=prox(httpsUp(u));if(!list.includes(u))list.push(u)}};
   if(t.server==='netease'&&t.sid)push(outerUrl(t.sid));
   if(t.url&&!isMetoProxy(t.url))push(t.url);
   if(!t.nid)t.nid=await neteaseMatch(t);
@@ -672,7 +688,7 @@ async function searchSource(server,kw){
   const list=(Array.isArray(arr)?arr:[]).map(x=>{
     const url=x.url||'';if(/id=undefined/.test(url))return null;
     const m=/[?&]id=([^&]+)/.exec(url);
-    return {name:x.title||'未命名',artist:x.author||'',album:'',duration:0,cover:x.pic||'',server,sid:m?m[1]:'',url:server==='netease'&&m?outerUrl(m[1]):null,ok:server==='netease'};
+    return {name:x.title||'未命名',artist:x.author||'',album:'',duration:0,cover:x.pic||'',server,sid:m?m[1]:'',url:server==='netease'&&m?prox(outerUrl(m[1])):null,ok:server==='netease'};
   }).filter(Boolean).slice(0,30);
   if(!list.length)throw new Error('empty');
   return list;
@@ -718,7 +734,7 @@ async function doImport(){
     const items=(Array.isArray(arr)?arr:[]).map(x=>{
       const m=/[?&]id=([^&]+)/.exec(x.url||'');const sid=m?m[1]:'';
       if(!sid||/id=undefined/.test(x.url||''))return null;
-      return {name:x.title||'未命名',artist:x.author||'',album:'',duration:0,cover:x.pic||'',server:p.server,sid,url:p.server==='netease'?outerUrl(sid):null,ok:p.server==='netease'};
+      return {name:x.title||'未命名',artist:x.author||'',album:'',duration:0,cover:x.pic||'',server:p.server,sid,url:p.server==='netease'?prox(outerUrl(sid)):null,ok:p.server==='netease'};
     }).filter(Boolean);
     listState.im.items=items;listState.im.page=0;renderList('im');
     $('imNameRow').style.display=(items.length&&isAdmin())?'flex':'none';
