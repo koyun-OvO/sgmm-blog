@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.2">
+<link rel="stylesheet" href="assets/style.css?v=0.7.3">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -167,6 +167,10 @@
 .pk-item.has .pk-st{color:#7fc2a9;font-weight:700}
 .pk-newrow{display:flex;gap:8px;margin-bottom:4px}
 .pk-newrow .sr-in{flex:1;min-width:0}
+/* 新建/改名歌单气泡卡片 */
+.np-row{display:flex;gap:8px;align-items:center;margin:0 0 14px}
+.np-row .sr-in{flex:1;min-width:0}
+.np-row .emoji-btn{flex:none;font-size:15px;padding:8px 11px}
 .pl-headrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pl-newbtn{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f48fb8,#b6a6e8);cursor:pointer;box-shadow:0 6px 16px rgba(244,143,184,.35);transition:transform .15s}
 .pl-newbtn:hover{transform:translateY(-2px)}
@@ -393,10 +397,25 @@
   </div>
 </div>
 
+<div class="sr-mask" id="npMask">
+  <div class="sr-card">
+    <h3 id="npTitle">＋ 新建歌单</h3>
+    <p class="sr-desc">给歌单起个可爱的名字吧～（可以插表情哦）</p>
+    <div class="np-row">
+      <input class="sr-in" id="npName" maxlength="30" placeholder="歌单名称">
+      <button type="button" class="emoji-btn" id="npEmoji" title="插个表情">😊</button>
+    </div>
+    <div class="sr-foot">
+      <button class="tr-btn add" id="npCancel">先不了</button>
+      <button class="tr-btn play" id="npGo">创 建</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.2"></script>
-<script src="assets/content.js?v=0.7.2"></script>
+<script src="assets/common.js?v=0.7.3"></script>
+<script src="assets/content.js?v=0.7.3"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -650,18 +669,20 @@ function bindRows(key){
   });
 }
 /* 后台预探测（并发 6；只排队探测，不缓存地址）。
-   整张列表全部入队：当前页优先，其余页按顺序排队——翻页时时长和可播状态已经备好 */
+   懒加载：只探当前页 + 预读下一页，翻页时自动续探——千首歌单不再整单排队。
+   播放不依赖这里：点播任何一首都是即时单独探测，秒级出声 */
 const durQueue=[];let durRunning=0;
 function queueDurations(key){
   const st=listState[key];if(!st)return;
-  const n=st.items.length,cur=st.page*ROWS_PAGE;
-  const order=[];
-  for(let i=cur;i<Math.min(cur+ROWS_PAGE,n);i++)order.push(i);   /* 当前页先探 */
-  for(let i=0;i<n;i++){if(i>=cur&&i<cur+ROWS_PAGE)continue;order.push(i)}  /* 其余全部排队 */
-  order.forEach(i=>{
-    const t=st.items[i];
-    if(t.ok||t.busy)return;
-    t.busy=true;durQueue.push({t,key,i});
+  const n=st.items.length,pages=Math.ceil(n/ROWS_PAGE);
+  const wanted=[st.page];
+  if(st.page+1<pages)wanted.push(st.page+1);   /* 预读下一页 */
+  wanted.forEach(pg=>{
+    for(let i=pg*ROWS_PAGE;i<Math.min(pg*ROWS_PAGE+ROWS_PAGE,n);i++){
+      const t=st.items[i];
+      if(t.ok||t.busy)continue;
+      t.busy=true;durQueue.push({t,key,i});
+    }
   });
   pumpDur();
 }
@@ -933,12 +954,41 @@ async function createPlaylist(name){
   toast('歌单「'+p.name+'」建好了 ✿');
   return p;
 }
-$('plNewBtn').addEventListener('click',async()=>{
-  const name=prompt('新歌单名称：','我的歌单 '+new Date().toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'}));
-  if(name==null)return;
-  const p=await createPlaylist(name);
-  if(p)openDetail(p.name,[],GRADS[(savedPlaylists.length+1)%4],'✿',p.id);
+/* 新建/改名歌单：气泡卡片（原来用浏览器 prompt，太糙了） */
+let npMode='create',npRenamePid=null;
+function openNp(mode,pid){
+  npMode=mode;npRenamePid=pid||null;
+  const creating=mode==='create';
+  $('npTitle').textContent=creating?'＋ 新建歌单':'✎ 歌单改名';
+  $('npGo').textContent=creating?'创 建':'保 存';
+  $('npName').value=creating
+    ?('我的歌单 '+new Date().toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'}))
+    :(((savedPlaylists||[]).find(x=>x.id===pid)||{}).name||'');
+  $('npMask').classList.add('show');
+  setTimeout(()=>{$('npName').focus();if(!creating)$('npName').select()},120);
+}
+function closeNp(){$('npMask').classList.remove('show')}
+$('plNewBtn').addEventListener('click',()=>openNp('create'));
+$('npCancel').addEventListener('click',closeNp);
+$('npMask').addEventListener('click',e=>{if(e.target===e.currentTarget)closeNp()});
+$('npEmoji').addEventListener('click',e=>{
+  e.stopPropagation();
+  if(window.sgEmoji)window.sgEmoji.open(e.currentTarget,$('npName'));
 });
+async function npSubmit(){
+  const name=$('npName').value.trim();
+  if(!name){toast('先起个名字呀～');return}
+  if(npMode==='create'){
+    const p=await createPlaylist(name);
+    closeNp();
+    if(p)openDetail(p.name,[],GRADS[(savedPlaylists.length+1)%4],'✿',p.id);
+  }else{
+    await renameSave(npRenamePid,name);
+    closeNp();
+  }
+}
+$('npGo').addEventListener('click',npSubmit);
+$('npName').addEventListener('keydown',e=>{if(e.key==='Enter')npSubmit()});
 $('pkNewGo').addEventListener('click',async()=>{
   const t=pendingAdd;if(!t)return;
   const p=await createPlaylist($('pkNewName').value);
@@ -1038,12 +1088,14 @@ async function persistContent(d){
 }
 async function renamePlaylist(pid){
   if(!isAdmin())return;
-  const p=(savedPlaylists||[]).find(x=>x.id===pid);if(!p)return;
-  const name=prompt('歌单新名称：',p.name);if(!name||!name.trim())return;
+  if(!(savedPlaylists||[]).find(x=>x.id===pid))return;
+  openNp('rename',pid);
+}
+async function renameSave(pid,name){
   const d=await getContent()||{articles:[],moments:[],projects:[],music:kvMusic,site:{}};
   d.playlists=d.playlists||[];
   const t=d.playlists.find(x=>x.id===pid);if(!t)return;
-  t.name=name.trim();
+  t.name=name;
   if(await persistContent(d)){savedPlaylists=d.playlists;renderCards();if(listState.detail&&listState.detail.pid===pid)$('dtName').textContent=t.name;toast('已重命名 ✿')}
 }
 async function deletePlaylist(pid){
