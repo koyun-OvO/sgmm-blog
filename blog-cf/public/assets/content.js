@@ -16,7 +16,7 @@ window.BLOG_CONTENT = {
   "music": [
     {
       "name": "Misty Memory - 塞壬唱片",
-      "url": "assets/music/塞壬唱片-MSR&Elvin+Shen&ZT&Erik+Castro&David+Lin&左乙+-+Misty+Memory(1).mp3"
+      "url": "https://sgmm.top/api/file/mx4090wtzbdixj"
     }
   ]
 };

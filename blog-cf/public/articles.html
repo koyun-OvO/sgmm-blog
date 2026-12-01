@@ -68,7 +68,7 @@
 <script src="assets/common.js?v=1201e"></script>
 <script src="assets/content.js?v=1201e"></script>
 <script>
-/* 文章数据来自 assets/content.js（管理后台 admin.html 会更新这个文件） */
+/* 文章数据来自 assets/content.js（编辑器 editor.html 会更新这个文件） */
 function parseBody(t){
   const out=[];let buf=[];
   const flush=()=>{if(buf.length){out.push(['p',buf.join('\n')]);buf=[]}};
