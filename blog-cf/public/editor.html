@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#fdf7fa">
 <title>内容编辑 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201a">
+<link rel="stylesheet" href="assets/style.css?v=1201b">
 <style>
 /* 编辑器页内样式（只在本页生效） */
 .ed-wrap{max-width:1060px;margin:0 auto;padding:34px 20px 90px}
@@ -111,8 +111,7 @@ input[type=file].ed-file{font-size:12px;color:var(--ink-soft)}
   <div class="ed-verify-mask" id="edVerify">
     <div class="mo-pop glass">
       <div class="mo-pop-title">🔒 站长验证</div>
-      <p class="mo-tip">进编辑器前先验证一下身份呀～<br>验证过的话留空直接进</p>
-      <input class="mo-pwd" id="edPwd" type="password" placeholder="站长密码（验证过可留空）">
+      <input class="mo-pwd" id="edPwd" type="password" placeholder="站长密码">
       <div class="mo-pop-foot">
         <button class="mo-cancel" id="edVCancel">取消</button>
         <button class="mo-send" id="edVGo">验证进入 ✿</button>
@@ -125,7 +124,6 @@ input[type=file].ed-file{font-size:12px;color:var(--ink-soft)}
     <div class="ed-tabs">
       <button class="ed-tab" data-tab="articles">✎ 文章</button>
       <button class="ed-tab" data-tab="projects">✦ 项目</button>
-      <button class="ed-tab" data-tab="music">🎵 音乐</button>
     </div>
     <div class="ed-cols">
       <div class="ed-list glass" id="edList"></div>
@@ -140,8 +138,8 @@ input[type=file].ed-file{font-size:12px;color:var(--ink-soft)}
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201a"></script>
-<script src="assets/content.js?v=1201a"></script>
+<script src="assets/common.js?v=1201b"></script>
+<script src="assets/content.js?v=1201b"></script>
 <script>
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const $=id=>document.getElementById(id);
@@ -161,7 +159,6 @@ const estimateRead=t=>Math.max(1,Math.ceil((t||'').length/400))+' 分钟';
 const autoExcerpt=t=>{const x=(t||'').replace(/^##.*$/gm,'').replace(/^-\s.*$/gm,'').replace(/^>.*$/gm,'').replace(/\*\*/g,'').replace(/\s+/g,' ').trim();return x.slice(0,64)+(x.length>64?'…':'')};
 const toastMsg=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)};
 const refuse=m=>{toastMsg(m||REFUSES[refuseIdx++%REFUSES.length]);$('edPwd').value='';$('edPwd').focus()};
-const isMusic=()=>tab==='music';
 
 /* ---------- 验证 ---------- */
 async function login(pwd){
@@ -205,7 +202,7 @@ async function enter(){
   $('edLoading').style.display='none';
   $('edWork').style.display='';
   const q=new URLSearchParams(location.search).get('tab');
-  if(['articles','projects','music'].includes(q))tab=q;
+  if(['articles','projects'].includes(q))tab=q;
   editing=null;
   renderTabs();renderList();
 }
@@ -219,19 +216,18 @@ document.querySelectorAll('.ed-tab').forEach(b=>b.addEventListener('click',()=>{
 /* ---------- 列表（自动选中第一条） ---------- */
 function renderList(){
   const box=$('edList');
-  const arr=tab==='articles'?content.articles:tab==='projects'?content.projects:content.music;
+  const arr=tab==='articles'?content.articles:content.projects;
   if(!editing&&arr.length)editing={kind:tab,idx:0};
   const items=arr.map((it,i)=>{
     let t,d;
     if(tab==='articles'){t=it.title;d=it.date}
-    else if(tab==='projects'){t=it.name;d=(it.tags||[]).join(' / ')}
-    else{t=it.name;d=it.url}
+    else{t=it.name;d=(it.tags||[]).join(' / ')}
     const on=editing&&!editing.isNew&&editing.idx===i?' on':'';
     return '<button type="button" class="ed-item'+on+'" data-i="'+i+'"><div class="ed-item-t">'+esc(t||'（未命名）')+'</div><div class="ed-item-d">'+esc(d||'')+'</div></button>';
   }).join('');
-  const label=tab==='articles'?('文章 · '+arr.length+' 篇'):tab==='projects'?('项目 · '+arr.length+' 个'):('曲目 · '+arr.length+' 首');
-  const newBtn='<button type="button" class="ed-new" id="edNew">＋ 新建'+(tab==='articles'?'文章':tab==='projects'?'项目':'')+'</button>';
-  box.innerHTML='<div class="ed-list-title">'+label+'</div>'+(items||'<div class="ed-item-d" style="padding:4px 2px">还是空的哦</div>')+(tab!=='music'?newBtn:'');
+  const label=tab==='articles'?('文章 · '+arr.length+' 篇'):('项目 · '+arr.length+' 个');
+  const newBtn='<button type="button" class="ed-new" id="edNew">＋ 新建'+(tab==='articles'?'文章':'项目')+'</button>';
+  box.innerHTML='<div class="ed-list-title">'+label+'</div>'+(items||'<div class="ed-item-d" style="padding:4px 2px">还是空的哦</div>')+newBtn;
   box.querySelectorAll('.ed-item').forEach(b=>b.addEventListener('click',()=>{editing={kind:tab,idx:+b.dataset.i};renderList()}));
   const nb=box.querySelector('#edNew');
   if(nb)nb.addEventListener('click',()=>{editing={kind:tab,isNew:true};renderList()});
@@ -297,10 +293,8 @@ async function uploadFile(file,btn){
 /* ---------- 表单 ---------- */
 function renderForm(){
   const f=$('edForm');
-  const arr=tab==='articles'?content.articles:tab==='projects'?content.projects:content.music;
+  const arr=tab==='articles'?content.articles:content.projects;
   const it=editing&&!editing.isNew?arr[editing.idx]:null;
-
-  if(isMusic()){renderMusicForm(f);return}
 
   if(tab==='articles'){
     f.innerHTML=
@@ -387,55 +381,6 @@ function renderForm(){
   const dl=$('fDel');if(dl)dl.addEventListener('click',del);
 }
 
-/* ---------- 音乐 ---------- */
-function renderMusicForm(f){
-  f.innerHTML=
-    '<div class="mo-pop-title">🎵 上传新曲目</div>'+
-    '<div class="ed-drop" id="fMuDrop">🎶 点击选择音频文件（可多选），或直接把文件拖进来</div>'+
-    '<input type="file" id="fMuFile" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple style="display:none">'+
-    '<div id="fMuList"></div>'+
-    '<div class="ed-hint">支持 mp3 / m4a / flac 等，单个文件最大 20MB，可一次选多个批量上传。上传完自动进播放列表，全站播放器刷新后就能听到～</div>'+
-    '<div class="ed-foot"><button type="button" class="mo-send" id="fMuUp" style="display:none">上传全部 ✿</button></div>';
-  const drop=$('fMuDrop'),inp=$('fMuFile'),list=$('fMuList');
-  let files=[];
-  const fmt=s=>s>1048576?(s/1048576).toFixed(1)+' MB':Math.ceil(s/1024)+' KB';
-  function draw(){
-    list.innerHTML=files.map((x,i)=>'<div class="ed-fitem"><span>'+esc(x.name)+'</span><span class="sz">'+fmt(x.size)+'</span></div>').join('');
-    drop.classList.toggle('has',files.length>0);
-    drop.innerHTML=files.length?('<b>已选 '+files.length+' 个文件</b>　·　点这里重新选'):'🎶 点击选择音频文件（可多选），或直接把文件拖进来';
-    $('fMuUp').style.display=files.length?'':'none';
-    $('fMuUp').textContent='上传'+(files.length>1?'全部 '+files.length+' 首':'并加入清单')+' ✿';
-  }
-  function addFiles(fl){
-    const arr=[...fl],big=arr.filter(x=>x.size>20*1048576);
-    files=arr.filter(x=>x.size<=20*1048576);
-    if(big.length)toastMsg(big.length+' 个文件超过 20MB 没能加入');
-    draw();
-  }
-  drop.addEventListener('click',()=>inp.click());
-  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on')});
-  drop.addEventListener('dragleave',()=>drop.classList.remove('on'));
-  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');addFiles(e.dataTransfer.files)});
-  inp.addEventListener('change',()=>{addFiles(inp.files);inp.value=''});
-  $('fMuUp').addEventListener('click',async()=>{
-    if(!files.length){toastMsg('先选音频文件呀');return}
-    const btn=$('fMuUp');btn.disabled=true;
-    let ok=0;
-    for(let i=0;i<files.length;i++){
-      btn.textContent='上传中 '+ (i+1) +'/'+files.length+' …';
-      const file=files[i];
-      const res=await uploadFile(file,null);
-      if(!res)continue;
-      content.music.push({name:file.name.replace(/\.[^.]+$/,''),url:res.url});
-      ok++;
-    }
-    btn.disabled=false;
-    if(!ok){toastMsg('一个都没传上去，稍后再试试');return}
-    await pushContent(ok+' 首曲目已加入清单 ✿');
-    files=[];draw();
-  });
-}
-
 /* ---------- 保存 / 删除 ---------- */
 async function save(){
   if(tab==='articles'){
@@ -484,10 +429,9 @@ async function del(){
   await pushContent('已删除');
 }
 async function pushContent(okMsg){
-  const sv=$('fSave'),dl=$('fDel'),mu=$('fMuUp');
+  const sv=$('fSave'),dl=$('fDel');
   if(sv){sv.disabled=true;sv.textContent='发布中…'}
   if(dl)dl.disabled=true;
-  if(mu)mu.disabled=true;
   try{
     const token=localStorage.getItem('sg_token')||'';
     const r=await fetch('api/content',{method:'POST',
@@ -508,7 +452,6 @@ async function pushContent(okMsg){
   }catch(e){toastMsg('网络好像开小差了，稍后再试')}
   if(sv){sv.disabled=false;sv.textContent='保存发布 ✿'}
   if(dl)dl.disabled=false;
-  if(mu)mu.disabled=false;
 }
 </script>
 </body>

@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201a">
+<link rel="stylesheet" href="assets/style.css?v=1201b">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -338,7 +338,7 @@
 
 <button class="to-top" id="toTop" aria-label="返回顶部">↑</button>
 
-<a class="quick-mo admin-only" href="editor.html?tab=music" title="上传音乐" style="display:none;align-items:center;justify-content:center;text-decoration:none;font-size:24px">＋</a>
+<a class="quick-mo admin-only" href="javascript:void(0)" id="quickImport" title="导入歌单" style="display:none;align-items:center;justify-content:center;text-decoration:none;font-size:24px">＋</a>
 
 <div class="player glass" id="player">
   <div class="disc" id="disc"></div>
@@ -364,8 +364,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201a"></script>
-<script src="assets/content.js?v=1201a"></script>
+<script src="assets/common.js?v=1201b"></script>
+<script src="assets/content.js?v=1201b"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -385,6 +385,8 @@ function showView(v){
   if(v==='pl')renderCards();
 }
 document.querySelectorAll('.side-item').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+/* ＋气泡：音乐管理已内建（editor 音乐页已下线），点了直接跳导入歌单 */
+$('quickImport').addEventListener('click',()=>showView('im'));
 
 /* ================= 播放链路（自动换源，沿用上一版实测可用方案） ================= */
 const METO='https://api.i-meto.com/meting/api';
@@ -428,11 +430,54 @@ function prox(u){
 function probe(u,ms){
   return new Promise(res=>{
     const a=new Audio();a.preload='metadata';
-    const to=setTimeout(()=>{a.src='';res(null)},ms||9000);
+    const to=setTimeout(()=>{a.src='';res(null)},ms||4500);
     a.addEventListener('loadedmetadata',()=>{clearTimeout(to);const d=a.duration;a.src='';res(isFinite(d)&&d>0?d:null)},{once:true});
     a.addEventListener('error',()=>{clearTimeout(to);a.src='';res(null)},{once:true});
     a.src=prox(u);
   });
+}
+/* 并行探测一组候选，返回第一个成功结果（比串行快一倍以上） */
+async function probeFirst(list,ms){
+  const rs=await Promise.all(list.map(u=>probe(u,ms)));
+  for(let i=0;i<list.length;i++){if(rs[i])return {url:list[i],duration:rs[i]}}
+  return null;
+}
+/* 从任意音频地址提取网易歌曲 id（解包 /api/audio 代理链），用于跨 url 匹配同一首歌 */
+function songIdOf(u){
+  try{
+    u=String(u||'');
+    if(u.indexOf('/api/audio?u=')===0)u=decodeURIComponent(u.slice(13));
+    const m=/[?&]id=([^&]+)/.exec(u);
+    return m?m[1].replace(/\.mp3$/,''):'';
+  }catch(e){return ''}
+}
+/* 跨源判断是不是同一首歌：url 相等 → 网易 id 相等 → 歌名+歌手相等 */
+function sameSong(a,b){
+  if(!a||!b)return false;
+  if(a.url&&a.url===b.url)return true;
+  const ia=songIdOf(a.url)||a.sid||'', ib=songIdOf(b.url)||b.sid||'';
+  if(ia&&ib&&ia===ib)return true;
+  return !!(a.name&&a.name===b.name&&(a.artist||'')===(b.artist||''));
+}
+/* 已探测成功的时长+可用地址缓存（跨会话复用，点歌单秒出时长、秒播放） */
+const DUR_KEY='sg_dur_cache';
+let durCache={};
+try{durCache=JSON.parse(localStorage.getItem(DUR_KEY)||'{}')||{}}catch(e){durCache={}}
+function durCacheKey(t){return songIdOf(t.url||'')||t.sid||((t.name||'')+'|'+(t.artist||''))}
+function durCacheGet(t){
+  const v=durCache[durCacheKey(t)];
+  if(v&&v.d)return v;
+  /* 别名：探测成功后同曲换了 key（如腾讯源无 url），按歌名兜一道 */
+  const v2=durCache[(t.name||'')+'|'+(t.artist||'')];
+  return (v2&&v2.d)?v2:null;
+}
+function durCacheSet(t,d){
+  const k=durCacheKey(t);if(!k||!d)return;
+  const u=t.url||'';
+  durCache[k]={d:d,u:u};
+  const nk=(t.name||'')+'|'+(t.artist||'');
+  if(nk&&nk!=='|'&&nk!==k)durCache[nk]={d:d,u:u};
+  try{const s=JSON.stringify(durCache);if(s.length<40000)localStorage.setItem(DUR_KEY,s)}catch(e){}
 }
 async function candidates(t){
   const list=[];const push=u=>{if(u){u=prox(httpsUp(u));if(!list.includes(u))list.push(u)}};
@@ -440,14 +485,22 @@ async function candidates(t){
   if(t.url&&!isMetoProxy(t.url))push(t.url);
   if(!t.nid)t.nid=await neteaseMatch(t);
   if(t.nid){push(outerUrl(t.nid));push(injahowUrl(t.nid))}
+  /* 直连兜底：极少数浏览器（如部分国产自带内核）会拦代理长链接，直连 https 外链反而能播 */
+  const dir=[];list.forEach(u=>{
+    try{
+      if(u.indexOf('/api/audio?u=')===0)dir.push(httpsUp(decodeURIComponent(u.slice(13))));
+    }catch(e){}
+  });
+  dir.forEach(u=>{if(!list.includes(u))list.push(u)});
   return list;
 }
 async function makePlayable(t){
-  if(t.ok)return true;
-  for(const u of await candidates(t)){
-    const d=await probe(u);
-    if(d){t.url=u;t.ok=true;t.duration=t.duration||d;return true}
-  }
+  if(t.ok){if(t.duration)durCacheSet(t,t.duration);return true}
+  /* 缓存里有上次的成功地址就直接用（秒进） */
+  const hit=durCacheGet(t);
+  if(hit&&hit.u){if(!t.url)t.url=hit.u;t.duration=t.duration||hit.d;t.ok=true;return true}
+  const got=await probeFirst(await candidates(t));
+  if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;durCacheSet(t,got.duration);return true}
   return false;
 }
 
@@ -505,7 +558,7 @@ function rowHtml(t,i,key,opt){
   if(api){
     const pl=api.getPlaylist()||[],idx=api.getIndex();
     if(opt.queueMode)on=idx===i;
-    else if(idx>=0&&pl[idx])on=pl[idx].url===t.url;
+    else if(idx>=0&&pl[idx])on=sameSong(pl[idx],t);
   }
   const saved=opt.saved?opt.saved(t):false;
   return `<div class="tr${on?' on':''}" data-ri="${i}">
@@ -551,11 +604,17 @@ async function playSmart(key,i){
   if(!t)return;
   if(!api){await localPlay(t);return}
   const pl=api.getPlaylist()||[],idx=api.getIndex();
-  const curUrl=idx>=0&&pl[idx]?pl[idx].url:null;
-  const same=st.opt&&st.opt.queueMode?idx===i:(curUrl&&curUrl===t.url);
+  const curUrl=idx>=0&&pl[idx]?pl[idx]:null;
+  const same=st.opt&&st.opt.queueMode?idx===i:(curUrl&&sameSong(curUrl,t));
   if(same){api.toggle();renderList(key);return}
   const ok=await makePlayable(t);
-  if(!ok){toast('全网都找不到能播的源，这首多半是 VIP 独占 🥺');return}
+  if(!ok){
+    /* probe 全挂（个别浏览器禁预加载或全部失效）也不直接放弃：拿最像能用的候选硬试一次 */
+    const cands=await candidates(t);
+    const last=cands.length?cands[cands.length-1]:null;
+    if(last){t.url=last;t.ok=true;api.playNow(t);renderList(key);return}
+    toast('全网都找不到能播的源，这首多半是 VIP 独占 🥺');return
+  }
   if(key==='detail')api.playList(st.items,i);
   else if(key==='queue')api.playSong(i);
   else api.playNow(t);
@@ -587,7 +646,7 @@ function bindRows(key){
     }
   });
 }
-/* 后台预探测（并发 2） */
+/* 后台预探测（并发 6；缓存命中直接秒填时长） */
 const durQueue=[];let durRunning=0;
 function queueDurations(key){
   const st=listState[key];if(!st)return;
@@ -595,12 +654,16 @@ function queueDurations(key){
   for(let i=s;i<e&&i<st.items.length;i++){
     const t=st.items[i];
     if(t.ok||t.busy)continue;
+    const hit=durCacheGet(t);
+    if(hit&&hit.d){t.duration=t.duration||hit.d;if(hit.u&&!t.url)t.url=hit.u;t.ok=true;
+      const cell=document.getElementById('dur-'+key+'-'+i);if(cell)cell.textContent=fmtDur(t.duration);continue}
+    if(t.busy)continue;
     t.busy=true;durQueue.push({t,key,i});
   }
   pumpDur();
 }
 function pumpDur(){
-  while(durRunning<2&&durQueue.length){
+  while(durRunning<6&&durQueue.length){
     const job=durQueue.shift();durRunning++;
     makePlayable(job.t).then(ok=>{
       durRunning--;
@@ -652,12 +715,12 @@ function openDetail(name,tracks,grad,emoji,pid,cover){
   else{dcv.innerHTML='';dcv.textContent=emoji||'♫';dcv.style.background=grad||GRADS[0]}
   const opt={onRemove:true,removeScope:()=>pid?{kind:'saved',pid}:{kind:'legacy'}};
   listState.detail={items:tracks.slice(),page:0,el:$('dtList'),pageBar:$('dtPage'),pageNo:$('dtNo'),prev:$('dtPrev'),next:$('dtNext'),opt,empty:'歌单是空的～',pid};
-  /* 自动定位：这张歌单里有正在播放的歌就翻到那一页 */
+  /* 自动定位：这张歌单里有正在播放的歌就翻到那一页（跨源按 id/歌名匹配，不靠完整 url） */
   const api=window.__musicAPI;
   if(api){
     Promise.resolve(api.getCurrent()).then(cur=>{
-      if(!cur||!cur.url)return;
-      const hit=tracks.findIndex(t=>t.url===cur.url);
+      if(!cur)return;
+      const hit=tracks.findIndex(t=>sameSong(t,cur));
       if(hit<0)return;
       listState.detail.page=Math.floor(hit/ROWS_PAGE);
       renderList('detail');
@@ -678,7 +741,7 @@ $('dtBack').addEventListener('click',()=>showView('pl'));
 /* ================= 搜歌 ================= */
 let sServer='tencent';
 listState.sr={items:[],page:0,el:$('srList'),pageBar:$('srPage'),pageNo:$('srNo'),prev:$('srPrev'),next:$('srNext'),
-  opt:{saved:t=>kvMusic.some(x=>x.url===t.url||(t.sid&&t.server==='netease'&&x.url===outerUrl(t.sid)))},
+  opt:{saved:t=>kvMusic.some(x=>sameSong(x,t))},
   empty:'没找到相关的歌，换个词或换个音源试试？'};
 bindPager('sr');bindRows('sr');
 async function searchSource(server,kw){

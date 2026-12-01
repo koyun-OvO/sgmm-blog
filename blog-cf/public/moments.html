@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
 <title>碎碎念 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201a">
+<link rel="stylesheet" href="assets/style.css?v=1201b">
 </head>
 <body data-page="moments">
 
@@ -95,8 +95,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201a"></script>
-<script src="assets/content.js?v=1201a"></script>
+<script src="assets/common.js?v=1201b"></script>
+<script src="assets/content.js?v=1201b"></script>
 <script>
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const list=document.getElementById('moList');
@@ -105,11 +105,35 @@ const todayStr=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.g
 async function loadList(){
   const BLOG=await window.loadContent();
   const moments=(BLOG&&BLOG.moments)||[];
-  list.innerHTML=moments.map(m=>`
+  list.innerHTML=moments.map((m,i)=>`
     <div class="moment reveal in">
-      <div class="moment-date">${esc(m.date)}</div>
+      <div class="moment-date">${esc(m.date)}<button type="button" class="mo-del admin-only" data-mi="${i}" title="删除这条碎碎念">🗑</button></div>
       <div class="moment-text"><span class="dim">${esc(m.text)}</span></div>
     </div>`).join('')||'<div class="loading-slot">还没有碎碎念，点右下角 ✎ 写一条吧</div>';
+  applyMomentPerm();
+  list.querySelectorAll('[data-mi]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delMoment(+b.dataset.mi)}));
+}
+/* 碎碎念删除（管理员）：拿最新整包 → 过滤 → POST 回写 */
+async function delMoment(i){
+  const token=localStorage.getItem('sg_token')||'';
+  if(!token){toast('先通过右下角 ✎ 验证一下站长身份呀');return}
+  if(!(await window.uiConfirm('确定删除这条碎碎念吗？删了就找不回来了哦','删除')))return;
+  try{
+    const r=await fetch('api/content',{cache:'no-store'});
+    if(!r.ok){toast('没拿到最新内容，稍后再试试');return}
+    const content=await r.json();
+    if(!content||!Array.isArray(content.moments)||!content.moments[i]){toast('这条碎碎念好像已经不在了');return}
+    content.moments.splice(i,1);
+    const r2=await fetch('api/content',{method:'POST',
+      headers:{'Content-Type':'application/json','x-admin-token':token},
+      body:JSON.stringify(content)});
+    if(r2.ok){toast('已删除这条碎碎念');loadList()}
+    else if(r2.status===401){localStorage.removeItem('sg_token');applyMomentPerm();toast('登录过期啦，重新验证一下就好～ 🔑')}
+    else toast('删除失败啦，稍后再试试');
+  }catch(e){toast('网络好像开小差了，稍后再试')}
+}
+function applyMomentPerm(){
+  list.querySelectorAll('.mo-del').forEach(el=>{el.style.display=localStorage.getItem('sg_token')?'inline-block':'none'});
 }
 loadList();
 

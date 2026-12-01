@@ -262,6 +262,9 @@ nav{
 }
 .moment:hover::before{background:var(--pink);box-shadow:0 0 0 5px rgba(244,143,184,.16)}
 .moment-date{font-family:var(--round);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--pink-deep)}
+/* 碎碎念删除（仅站长，JS 控制显隐） */
+.mo-del{border:none;background:rgba(255,255,255,.55);border-radius:8px;cursor:pointer;margin-left:10px;font-size:11px;padding:2px 6px;color:var(--ink-soft);vertical-align:middle;transition:all .18s}
+.mo-del:hover{color:#e0708f;background:rgba(255,255,255,.9);transform:scale(1.06)}
 .moment-text{color:var(--ink);font-size:14.8px;margin-top:2px}
 .moment-text .dim{color:var(--ink-soft)}
 
