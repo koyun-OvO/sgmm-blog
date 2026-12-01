@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.3">
+<link rel="stylesheet" href="assets/style.css?v=0.7.4">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -414,8 +414,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.3"></script>
-<script src="assets/content.js?v=0.7.3"></script>
+<script src="assets/common.js?v=0.7.4"></script>
+<script src="assets/content.js?v=0.7.4"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -519,11 +519,35 @@ async function candidates(t){
   if(t.nid){push(outerUrl(t.nid));push(injahowUrl(t.nid))}
   return list;
 }
+/* 30 秒试听抢救：网易对 VIP/版权歌只发 30s 预览。
+   探到时长 ≤45s 时跨到 QQ/酷狗搜同名歌（经常有完整版），比试听长就换上 */
+const TRIAL_MAX=45;
 async function makePlayable(t){
-  if(t.ok)return true;
+  if(t.ok&&(!t.duration||t.duration>TRIAL_MAX||t._triedFull))return true;
   const got=await probeFirst(await candidates(t));   /* 并行探测，探测成功才写地址 */
-  if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;return true}
-  return false;
+  if(!got)return false;
+  t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;
+  if(got.duration<=TRIAL_MAX&&!t._triedFull){
+    t._triedFull=true;
+    const full=await fullUpgrade(t,got.duration);
+    if(full){t.url=full.url;t.duration=full.duration}
+  }
+  return true;
+}
+/* 跨源搜完整版：服务端 /api/resolve 去 joox 搜同名歌取 320k 完整版直链，
+   探测时长比试听长就换上（每次抢救只调一次，不重复搜） */
+async function fullUpgrade(t,curDur){
+  if(t._fullUrl)return {url:t._fullUrl,duration:t._fullDur};
+  try{
+    const ar=(t.artist||'').split('/')[0].trim();
+    const r=await fetch('api/resolve?name='+encodeURIComponent(t.name)+'&artist='+encodeURIComponent(ar));
+    const d=await r.json();
+    if(d&&d.url){
+      const dur=await probe(d.url,15000);   /* probe 内部包同源代理 */
+      if(dur&&dur>curDur+5){t._fullUrl=prox(httpsUp(d.url));t._fullDur=dur;return {url:t._fullUrl,duration:dur}}
+    }
+  }catch(e){}
+  return null;
 }
 
 /* ================= 数据（KV 歌单 + 保存的歌单卡片） ================= */
