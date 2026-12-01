@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201c">
+<link rel="stylesheet" href="assets/style.css?v=1201d">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -364,8 +364,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201c"></script>
-<script src="assets/content.js?v=1201c"></script>
+<script src="assets/common.js?v=1201d"></script>
+<script src="assets/content.js?v=1201d"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -430,17 +430,11 @@ function prox(u){
 function probe(u,ms){
   return new Promise(res=>{
     const a=new Audio();a.preload='metadata';
-    const to=setTimeout(()=>{a.src='';res(null)},ms||7000);
+    const to=setTimeout(()=>{a.src='';res(null)},ms||9000);
     a.addEventListener('loadedmetadata',()=>{clearTimeout(to);const d=a.duration;a.src='';res(isFinite(d)&&d>0?d:null)},{once:true});
     a.addEventListener('error',()=>{clearTimeout(to);a.src='';res(null)},{once:true});
     a.src=prox(u);
   });
-}
-/* 并行探测一组候选，返回第一个成功结果（比串行快一倍以上） */
-async function probeFirst(list,ms){
-  const rs=await Promise.all(list.map(u=>probe(u,ms)));
-  for(let i=0;i<list.length;i++){if(rs[i])return {url:list[i],duration:rs[i]}}
-  return null;
 }
 /* 从任意音频地址提取网易歌曲 id（解包 /api/audio 代理链），用于跨 url 匹配同一首歌 */
 function songIdOf(u){
@@ -459,26 +453,8 @@ function sameSong(a,b){
   if(ia&&ib&&ia===ib)return true;
   return !!(a.name&&a.name===b.name&&(a.artist||'')===(b.artist||''));
 }
-/* 已探测成功的时长+可用地址缓存（跨会话复用，点歌单秒出时长、秒播放）。v2：丢弃旧版可能存了死链的数据 */
-const DUR_KEY='sg_dur_cache_v2';
-let durCache={};
-try{durCache=JSON.parse(localStorage.getItem(DUR_KEY)||'{}')||{}}catch(e){durCache={}}
-function durCacheKey(t){return songIdOf(t.url||'')||t.sid||((t.name||'')+'|'+(t.artist||''))}
-function durCacheGet(t){
-  const v=durCache[durCacheKey(t)];
-  if(v&&v.d)return v;
-  /* 别名：探测成功后同曲换了 key（如腾讯源无 url），按歌名兜一道 */
-  const v2=durCache[(t.name||'')+'|'+(t.artist||'')];
-  return (v2&&v2.d)?v2:null;
-}
-function durCacheSet(t,d){
-  const k=durCacheKey(t);if(!k||!d)return;
-  const u=t.url||'';
-  durCache[k]={d:d,u:u};
-  const nk=(t.name||'')+'|'+(t.artist||'');
-  if(nk&&nk!=='|'&&nk!==k)durCache[nk]={d:d,u:u};
-  try{const s=JSON.stringify(durCache);if(s.length<40000)localStorage.setItem(DUR_KEY,s)}catch(e){}
-}
+/* 清理已废弃的时长缓存（速度优化回退） */
+try{localStorage.removeItem('sg_dur_cache');localStorage.removeItem('sg_dur_cache_v2')}catch(e){}
 async function candidates(t){
   const list=[];const push=u=>{if(u){u=prox(httpsUp(u));if(!list.includes(u))list.push(u)}};
   if(t.server==='netease'&&t.sid)push(outerUrl(t.sid));
@@ -495,12 +471,11 @@ async function candidates(t){
   return list;
 }
 async function makePlayable(t){
-  if(t.ok)return true;   /* 注意：此处不回写缓存——t.url 可能是没验证过的死链，回写会毒化缓存 */
-  /* 缓存里有上次验证成功的好地址：无条件覆盖（歌单里带的原始外链往往是死链） */
-  const hit=durCacheGet(t);
-  if(hit&&hit.u){t.url=hit.u;t.duration=t.duration||hit.d;t.ok=true;return true}
-  const got=await probeFirst(await candidates(t));
-  if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;durCacheSet(t,got.duration);return true}
+  if(t.ok)return true;
+  for(const u of await candidates(t)){
+    const d=await probe(u);
+    if(d){t.url=u;t.ok=true;t.duration=t.duration||d;return true}
+  }
   return false;
 }
 
@@ -646,7 +621,7 @@ function bindRows(key){
     }
   });
 }
-/* 后台预探测（并发 6；缓存命中直接秒填时长） */
+/* 后台预探测（并发 2） */
 const durQueue=[];let durRunning=0;
 function queueDurations(key){
   const st=listState[key];if(!st)return;
@@ -654,16 +629,12 @@ function queueDurations(key){
   for(let i=s;i<e&&i<st.items.length;i++){
     const t=st.items[i];
     if(t.ok||t.busy)continue;
-    const hit=durCacheGet(t);
-    if(hit&&hit.d){t.duration=t.duration||hit.d;if(hit.u)t.url=hit.u;t.ok=true;
-      const cell=document.getElementById('dur-'+key+'-'+i);if(cell)cell.textContent=fmtDur(t.duration);continue}
-    if(t.busy)continue;
     t.busy=true;durQueue.push({t,key,i});
   }
   pumpDur();
 }
 function pumpDur(){
-  while(durRunning<6&&durQueue.length){
+  while(durRunning<2&&durQueue.length){
     const job=durQueue.shift();durRunning++;
     makePlayable(job.t).then(ok=>{
       durRunning--;
