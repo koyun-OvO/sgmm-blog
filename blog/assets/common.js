@@ -730,6 +730,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
       if(isAdmin()){
         if(await window.uiConfirm('已进入站长模式，要退出登录吗？','退出')){
           localStorage.removeItem('sg_token');
+          window.dispatchEvent(new CustomEvent('sg-auth-change'));   /* 通知同页其他组件（如碎碎念删除按钮） */
           adminBtn.textContent='站长';
           render(await window.Comments.load(page));
         }
@@ -743,6 +744,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
         if(r.ok){
           const d=await r.json();
           localStorage.setItem('sg_token',d.token);
+          window.dispatchEvent(new CustomEvent('sg-auth-change'));   /* 通知同页其他组件 */
           adminBtn.textContent='站长模式 ✦';
           toast('✅ 站长模式已开启，留言旁边会出现删除按钮');
           render(await window.Comments.load(page));
