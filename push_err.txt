@@ -1,2 +1,0 @@
-To https://github.com/koyun-OvO/sgmm-blog.git
-   a33526c..e6d62ab  main -> main

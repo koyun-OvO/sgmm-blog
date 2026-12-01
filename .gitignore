@@ -25,3 +25,4 @@ Thumbs.db
 # ===== 个人文档与工作区产物（不入仓库）=====
 output/
 *.docx
+push_err.txt
