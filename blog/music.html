@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.4">
+<link rel="stylesheet" href="assets/style.css?v=0.7.5">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -414,8 +414,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.4"></script>
-<script src="assets/content.js?v=0.7.4"></script>
+<script src="assets/common.js?v=0.7.5"></script>
+<script src="assets/content.js?v=0.7.5"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -519,20 +519,22 @@ async function candidates(t){
   if(t.nid){push(outerUrl(t.nid));push(injahowUrl(t.nid))}
   return list;
 }
-/* 30 秒试听抢救：网易对 VIP/版权歌只发 30s 预览。
-   探到时长 ≤45s 时跨到 QQ/酷狗搜同名歌（经常有完整版），比试听长就换上 */
-const TRIAL_MAX=45;
+/* 30 秒试听抢救：网易对 VIP/版权歌的试听片段有长有短（30s/60s/112s 都见过），
+   点播时若探到时长偏短（<240s）就跨 joox 搜同名完整版换上。
+   只在点播路径触发（列表探测不触发，避免 GD 突发被限流） */
+const TRIAL_MAX=240;
 async function makePlayable(t){
-  if(t.ok&&(!t.duration||t.duration>TRIAL_MAX||t._triedFull))return true;
+  if(t.ok)return true;
   const got=await probeFirst(await candidates(t));   /* 并行探测，探测成功才写地址 */
-  if(!got)return false;
-  t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;
-  if(got.duration<=TRIAL_MAX&&!t._triedFull){
-    t._triedFull=true;
-    const full=await fullUpgrade(t,got.duration);
-    if(full){t.url=full.url;t.duration=full.duration}
-  }
-  return true;
+  if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;return true}
+  return false;
+}
+/* 点播路径的试听抢救：探到试听片段就换完整版（每首每次会话只试一次） */
+async function rescueTrial(t){
+  if(!t.duration||t.duration>TRIAL_MAX||t._triedFull)return;
+  t._triedFull=true;
+  const full=await fullUpgrade(t,t.duration);
+  if(full){t.url=full.url;t.duration=full.duration;toast('找到完整版啦，这就换上 ✿')}
 }
 /* 跨源搜完整版：joox 常有网易只给 30s 试听的歌的完整版权。
    优先浏览器直连 GD Studio 聚合 API（CORS 全开、真实 UA 可过盾），
@@ -704,6 +706,7 @@ async function playSmart(key,i){
     if(last){t.url=last;t.ok=true;api.playNow(t);renderList(key);return}
     toast('全网都找不到能播的源，这首多半是 VIP 独占 🥺');return
   }
+  await rescueTrial(t);   /* 试听片段 → 换完整版再播 */
   if(key==='detail')api.playList(st.items,i);
   else if(key==='queue')api.playSong(i);
   else api.playNow(t);
@@ -712,6 +715,7 @@ async function playSmart(key,i){
 async function localPlay(t){
   const ok=await makePlayable(t);
   if(!ok){toast('这首可能要 VIP 或无版权，换一首试试～');return}
+  await rescueTrial(t);   /* 试听片段 → 换完整版再播 */
   if(!localPlay._a)localPlay._a=new Audio();
   localPlay._a.pause();localPlay._a.src=t.url;
   localPlay._a.play().catch(()=>toast('再点一次就好～'));
