@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.1">
+<link rel="stylesheet" href="assets/style.css?v=0.7.2">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -395,8 +395,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.1"></script>
-<script src="assets/content.js?v=0.7.1"></script>
+<script src="assets/common.js?v=0.7.2"></script>
+<script src="assets/content.js?v=0.7.2"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -498,13 +498,6 @@ async function candidates(t){
   if(t.url&&!isMetoProxy(t.url))push(t.url);
   if(!t.nid)t.nid=await neteaseMatch(t);
   if(t.nid){push(outerUrl(t.nid));push(injahowUrl(t.nid))}
-  /* 直连兜底：极少数浏览器（如部分国产自带内核）会拦代理长链接，直连 https 外链反而能播 */
-  const dir=[];list.forEach(u=>{
-    try{
-      if(u.indexOf('/api/audio?u=')===0)dir.push(httpsUp(decodeURIComponent(u.slice(13))));
-    }catch(e){}
-  });
-  dir.forEach(u=>{if(!list.includes(u))list.push(u)});
   return list;
 }
 async function makePlayable(t){

@@ -575,11 +575,9 @@ html.in-frame .to-top{bottom:20px}
 }
 .cmt-admin:hover{color:var(--pink-deep);background:rgba(255,255,255,.8)}
 
-/* 留言板：表情键放标题行右上（左下会被气泡播放器挡住翻页） */
-.cmt-emoji{
-  margin-left:auto;align-self:center;font-size:13px;padding:4px 9px;
-}
-.cmt-head{align-items:center}
+/* 留言板：表情键在昵称与内容两个输入栏之间的右侧（放左下会被气泡播放器挡住翻页） */
+.cmt-mid{display:flex;justify-content:flex-end;margin:-2px 0 2px}
+.cmt-emoji{font-size:13px;padding:3px 9px}
 
 /* ---------- 碎碎念快捷添加 ---------- */
 .quick-mo{
