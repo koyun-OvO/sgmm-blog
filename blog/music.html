@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.5">
+<link rel="stylesheet" href="assets/style.css?v=0.7.6">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -414,8 +414,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.5"></script>
-<script src="assets/content.js?v=0.7.5"></script>
+<script src="assets/common.js?v=0.7.6"></script>
+<script src="assets/content.js?v=0.7.6"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -466,7 +466,7 @@ async function neteaseMatch(t){
 function httpsUp(u){try{return (typeof u==='string'&&/^http:\/\/(?!localhost)/.test(u))?u.replace(/^http:\/\//,'https://'):u}catch(e){return u}}
 /* 302 落地后的 http 音频在手机浏览器照样被拦（桌面 Chrome 会自动升级）→
    远端音频一律走同源代理 /api/audio（服务端跟随 302 取流），手机端彻底解决 */
-const RAW_AUDIO=/^https?:\/\/([^/]*\.)?(music\.163\.com|music\.126\.net|injahow\.cn|i-meto\.com|qq\.com|kugou\.com|kugou\.net|joox\.com)\//i;
+const RAW_AUDIO=/^https?:\/\/([^/]*\.)?(music\.163\.com|music\.126\.net|injahow\.cn|i-meto\.com|qq\.com|kugou\.com|kugou\.net)\//i;
 function prox(u){
   try{
     if(typeof u!=='string'||!u)return u;
@@ -519,80 +519,11 @@ async function candidates(t){
   if(t.nid){push(outerUrl(t.nid));push(injahowUrl(t.nid))}
   return list;
 }
-/* 30 秒试听抢救：网易对 VIP/版权歌的试听片段有长有短（30s/60s/112s 都见过），
-   点播时若探到时长偏短（<240s）就跨 joox 搜同名完整版换上。
-   只在点播路径触发（列表探测不触发，避免 GD 突发被限流） */
-const TRIAL_MAX=240;
 async function makePlayable(t){
   if(t.ok)return true;
   const got=await probeFirst(await candidates(t));   /* 并行探测，探测成功才写地址 */
   if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;return true}
   return false;
-}
-/* 点播路径的试听抢救：探到试听片段就换完整版（每首每次会话只试一次） */
-async function rescueTrial(t){
-  if(!t.duration||t.duration>TRIAL_MAX||t._triedFull)return;
-  t._triedFull=true;
-  const full=await fullUpgrade(t,t.duration);
-  if(full){t.url=full.url;t.duration=full.duration;toast('找到完整版啦，这就换上 ✿')}
-}
-/* 跨源搜完整版：joox 常有网易只给 30s 试听的歌的完整版权。
-   优先浏览器直连 GD Studio 聚合 API（CORS 全开、真实 UA 可过盾），
-   直连失败兜底走服务端 /api/resolve。探到的完整版比试听长 5s 以上才换上 */
-const GD_API='https://music-api.gdstudio.xyz/api.php';
-async function gdJson(params,tries){
-  const q=new URLSearchParams(params).toString();
-  for(let i=0;i<(tries||2);i++){
-    try{
-      const r=await fetch(GD_API+'?'+q);
-      if(r.ok){
-        const txt=(await r.text()).trim();
-        const c=txt[0];
-        if(c==='{'||c==='[')return JSON.parse(txt);
-      }
-    }catch(e){}
-    await new Promise(res=>setTimeout(res,2000*(i+1)));
-  }
-  return null;
-}
-/* 去掉括号注记/Live/Remix 等标记的深度归一（比 norm 更严，用于跨源比对） */
-const deepNorm=s=>norm(String(s||'').toLowerCase().replace(/[（(].*?[)）]/g,'').replace(/live|remix|cover|demo|instrumental|version/g,'').replace(/版$/,'').replace(/\s+/g,''));
-async function fullUpgrade(t,curDur){
-  if(t._fullUrl)return {url:t._fullUrl,duration:t._fullDur};
-  try{
-    const ar=(t.artist||'').split('/')[0].trim();
-    let info=null;
-    const arr=await gdJson({types:'search',source:'joox',name:(t.name+' '+ar).trim(),count:'5',pages:'1'});
-    if(Array.isArray(arr)&&arr.length){
-      /* 打分选最像的：原始名全等>深度归一名全等>互相包含，歌手包含加分（防翻唱/Live 跑偏） */
-      const nm=deepNorm(t.name),nmRaw=norm(t.name),arn=deepNorm(ar);
-      let best=null,bs=0;
-      for(const x of arr){
-        const xn=deepNorm(x.name);
-        const xa=deepNorm(Array.isArray(x.artist)?x.artist.join('/'):x.artist||'');
-        let s=0;
-        if(norm(x.name)===nmRaw)s+=3;          /* 原始名一模一样（不带 Live/括号）优先 */
-        else if(xn===nm)s+=2;
-        else if(xn&&(xn.includes(nm)||nm.includes(xn)))s+=1;
-        if(arn&&xa&&(xa.includes(arn)||arn.includes(xa)))s+=1;
-        if(s>bs){bs=s;best=x}
-      }
-      if(best&&bs>=2)info=await gdJson({types:'url',source:'joox',id:best.url_id||best.id,br:'320'});
-    }
-    if(!info||!info.url){
-      /* 兜底：服务端解析（GD 若把浏览器请求也挑战时用） */
-      try{
-        const r=await fetch('api/resolve?name='+encodeURIComponent(t.name)+'&artist='+encodeURIComponent(ar));
-        const d=await r.json();
-        if(d&&d.url)info=d;
-      }catch(e){}
-    }
-    if(info&&info.url){
-      const dur=await probe(info.url,15000);   /* probe 内部包同源代理 */
-      if(dur&&dur>curDur+5){t._fullUrl=prox(httpsUp(info.url));t._fullDur=dur;return {url:t._fullUrl,duration:dur}}
-    }
-  }catch(e){}
-  return null;
 }
 
 /* ================= 数据（KV 歌单 + 保存的歌单卡片） ================= */
@@ -706,7 +637,6 @@ async function playSmart(key,i){
     if(last){t.url=last;t.ok=true;api.playNow(t);renderList(key);return}
     toast('全网都找不到能播的源，这首多半是 VIP 独占 🥺');return
   }
-  await rescueTrial(t);   /* 试听片段 → 换完整版再播 */
   if(key==='detail')api.playList(st.items,i);
   else if(key==='queue')api.playSong(i);
   else api.playNow(t);
@@ -715,7 +645,6 @@ async function playSmart(key,i){
 async function localPlay(t){
   const ok=await makePlayable(t);
   if(!ok){toast('这首可能要 VIP 或无版权，换一首试试～');return}
-  await rescueTrial(t);   /* 试听片段 → 换完整版再播 */
   if(!localPlay._a)localPlay._a=new Audio();
   localPlay._a.pause();localPlay._a.src=t.url;
   localPlay._a.play().catch(()=>toast('再点一次就好～'));

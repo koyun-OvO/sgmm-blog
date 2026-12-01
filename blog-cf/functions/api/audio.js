@@ -3,7 +3,7 @@
    服务端跟随 302 拿到真实音频流，返回给浏览器就是 https 同源资源，混合内容问题消失。 */
 
 /* 允许代理的音频源白名单（网易系 + 常用解析实例 + 音乐 CDN） */
-const HOST_RE = /^https?:\/\/([^/]*\.)?(music\.163\.com|music\.126\.net|injahow\.cn|i-meto\.com|qq\.com|kugou\.com|kugou\.net|joox\.com)\//i;
+const HOST_RE = /^https?:\/\/([^/]*\.)?(music\.163\.com|music\.126\.net|injahow\.cn|i-meto\.com|qq\.com|kugou\.com|kugou\.net)\//i;
 
 export async function onRequestGet(context) {
   const { request, env } = context;
