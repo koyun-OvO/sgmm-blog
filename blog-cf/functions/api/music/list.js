@@ -1,8 +1,8 @@
-/* 音乐清单：内联 TRACKS（本地部署时由 deploy.mjs 扫描生成）+ KV 内容里的自定义曲目（编辑器上传）合并 */
+/* 音乐清单：内联 TRACKS（兜底曲目，须为线上可访问地址）+ KV 内容里的自定义曲目（编辑器上传）合并 */
 const TRACKS = [
   {
-    "name": "塞壬唱片-MSR&Elvin Shen&ZT&Erik Castro&David Lin&左乙 - Misty Memory",
-    "url": "assets/music/%E5%A1%9E%E5%A3%AC%E5%94%B1%E7%89%87-MSR%26Elvin%2BShen%26ZT%26Erik%2BCastro%26David%2BLin%26%E5%B7%A6%E4%B9%99%2B-%2BMisty%2BMemory(1).mp3"
+    "name": "Misty Memory - 塞壬唱片",
+    "url": "https://sgmm.top/api/file/mx4090wtzbdixj"
   }
 ];
 
