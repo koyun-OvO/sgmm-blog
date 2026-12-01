@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.6">
+<link rel="stylesheet" href="assets/style.css?v=0.7.7">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -414,8 +414,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.6"></script>
-<script src="assets/content.js?v=0.7.6"></script>
+<script src="assets/common.js?v=0.7.7"></script>
+<script src="assets/content.js?v=0.7.7"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -511,17 +511,31 @@ function sameSong(a,b){
 }
 /* 清理已废弃的时长缓存（速度优化回退） */
 try{localStorage.removeItem('sg_dur_cache');localStorage.removeItem('sg_dur_cache_v2')}catch(e){}
-async function candidates(t){
+/* 快速候选：只用现有信息组清单，不等搜索——outer/原始地址能直连的歌秒出 */
+function quickCandidates(t){
   const list=[];const push=u=>{if(u){u=prox(httpsUp(u));if(!list.includes(u))list.push(u)}};
   if(t.server==='netease'&&t.sid)push(outerUrl(t.sid));
   if(t.url&&!isMetoProxy(t.url))push(t.url);
-  if(!t.nid)t.nid=await neteaseMatch(t);
-  if(t.nid){push(outerUrl(t.nid));push(injahowUrl(t.nid))}
   return list;
+}
+/* 全候选：快速探测失败后才搜网易匹配补两个候选（每首只搜一次，VIP/死链歌才付这个成本） */
+async function candidates(t){
+  const quick=quickCandidates(t);
+  if(!t.nid)t.nid=await neteaseMatch(t);
+  if(t.nid){quick.push(prox(httpsUp(outerUrl(t.nid))));quick.push(prox(httpsUp(injahowUrl(t.nid))))}
+  return quick.filter(u=>u);
 }
 async function makePlayable(t){
   if(t.ok)return true;
-  const got=await probeFirst(await candidates(t));   /* 并行探测，探测成功才写地址 */
+  /* 第一轮：现成候选并行探测（不搜索） */
+  const quick=quickCandidates(t);
+  if(quick.length){
+    const got=await probeFirst(quick,9000);
+    if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;return true}
+  }
+  /* 第二轮：搜索补候选再探 */
+  const full=(await candidates(t)).filter(u=>!quick.includes(u));
+  const got=full.length?await probeFirst(full,9000):null;
   if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;return true}
   return false;
 }
@@ -669,22 +683,32 @@ function bindRows(key){
   });
 }
 /* 后台预探测（并发 6；只排队探测，不缓存地址）。
-   懒加载：只探当前页 + 预读下一页，翻页时自动续探——千首歌单不再整单排队。
+   点开列表视图即整单入队后台慢探——翻到哪页时长都已经在路上；
+   renderList 每次都把当前页的排队任务插到队首，千首歌单直接跳第 50 页也是当前页先出。
    播放不依赖这里：点播任何一首都是即时单独探测，秒级出声 */
 const durQueue=[];let durRunning=0;
 function queueDurations(key){
   const st=listState[key];if(!st)return;
-  const n=st.items.length,pages=Math.ceil(n/ROWS_PAGE);
-  const wanted=[st.page];
-  if(st.page+1<pages)wanted.push(st.page+1);   /* 预读下一页 */
-  wanted.forEach(pg=>{
-    for(let i=pg*ROWS_PAGE;i<Math.min(pg*ROWS_PAGE+ROWS_PAGE,n);i++){
-      const t=st.items[i];
-      if(t.ok||t.busy)continue;
-      t.busy=true;durQueue.push({t,key,i});
-    }
-  });
+  const n=st.items.length;
+  for(let i=0;i<n;i++){
+    const t=st.items[i];
+    if(t.ok||t.busy)continue;
+    t.busy=true;durQueue.push({t,key,i});
+  }
+  prioritize(key);
   pumpDur();
+}
+/* 把 key 列表当前页（+预读下一页）的排队任务移到队首——翻页/跳页立即优先探测 */
+function prioritize(key){
+  const st=listState[key];if(!st)return;
+  const from=st.page*ROWS_PAGE,to=from+ROWS_PAGE*2;
+  const pri=[],rest=[];
+  for(const j of durQueue){
+    if(j.key===key&&j.i>=from&&j.i<to)pri.push(j);else rest.push(j);
+  }
+  durQueue.length=0;
+  pri.forEach(j=>durQueue.push(j));
+  rest.forEach(j=>durQueue.push(j));
 }
 function pumpDur(){
   while(durRunning<6&&durQueue.length){
