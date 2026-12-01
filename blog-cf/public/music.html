@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201f">
+<link rel="stylesheet" href="assets/style.css?v=1201g">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -158,6 +158,18 @@
 .sr-mask.show{opacity:1;pointer-events:auto}
 .sr-card{width:min(340px,88vw);border-radius:26px;padding:28px 26px 24px;background:rgba(255,250,252,.98);box-shadow:0 22px 56px rgba(70,63,77,.32);text-align:center;position:relative;transform:translateY(20px) scale(.93);opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .28s}
 .sr-mask.show .sr-card{transform:none;opacity:1}
+/* 添加到歌单：选择器列表 */
+.pk-list{max-height:180px;overflow-y:auto;border:1px dashed #e8c9d6;border-radius:16px;padding:4px;margin-bottom:10px;background:rgba(255,255,255,.55)}
+.pk-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;color:#5a4a56;cursor:pointer;text-align:left;transition:background .15s}
+.pk-item:hover{background:rgba(244,143,184,.12)}
+.pk-item.has{opacity:.55;cursor:not-allowed}
+.pk-item .pk-st{flex:none;font-size:11px;color:#b58a9d;font-family:var(--round)}
+.pk-item.has .pk-st{color:#7fc2a9;font-weight:700}
+.pk-newrow{display:flex;gap:8px;margin-bottom:4px}
+.pk-newrow .sr-in{flex:1;min-width:0}
+.pl-headrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pl-newbtn{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f48fb8,#b6a6e8);cursor:pointer;box-shadow:0 6px 16px rgba(244,143,184,.35);transition:transform .15s}
+.pl-newbtn:hover{transform:translateY(-2px)}
 .sr-card::before{content:'🔑';display:block;font-size:30px;margin-bottom:8px}
 .sr-card h3{font-family:var(--round);font-size:15.5px;color:var(--ink);margin:0 0 6px;letter-spacing:.5px}
 .sr-card .sr-desc{font-family:var(--round);font-size:11px;color:var(--ink-soft);letter-spacing:.5px;margin:0 0 16px}
@@ -244,7 +256,10 @@
 
       <!-- 我的歌单（卡片墙） -->
       <div class="mu-view show" id="viewPl">
-        <h3 class="mu-h2">我的歌单</h3>
+        <div class="pl-headrow">
+          <h3 class="mu-h2">我的歌单</h3>
+          <button class="pl-newbtn admin-only" id="plNewBtn" style="display:none">＋ 新建歌单</button>
+        </div>
         <div class="pc-grid" id="plCards"><div class="rows-empty">加载中…</div></div>
       </div>
 
@@ -354,7 +369,7 @@
 <div class="sr-mask" id="srMask">
   <div class="sr-card">
     <h3>管理员验证</h3>
-    <p class="sr-desc">输入站长密码解锁收藏 · 导入 · 编辑</p>
+    <p class="sr-desc">输入站长密码解锁添加 · 导入 · 编辑</p>
     <input class="sr-in" id="srPwd" type="password" maxlength="40" placeholder="站长密码">
     <div class="sr-foot">
       <button class="tr-btn add" id="srCancel">先不了</button>
@@ -363,10 +378,25 @@
   </div>
 </div>
 
+<div class="sr-mask" id="pkMask">
+  <div class="sr-card">
+    <h3>添加到歌单</h3>
+    <p class="sr-desc" id="pkSong" style="margin-bottom:10px"></p>
+    <div class="pk-list" id="pkList"></div>
+    <div class="pk-newrow">
+      <input class="sr-in" id="pkNewName" maxlength="30" placeholder="新建歌单名称">
+      <button class="sr-go purple" id="pkNewGo">新建并添加</button>
+    </div>
+    <div class="sr-foot">
+      <button class="tr-btn add" id="pkCancel">先不了</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201f"></script>
-<script src="assets/content.js?v=1201f"></script>
+<script src="assets/common.js?v=1201g"></script>
+<script src="assets/content.js?v=1201g"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -550,7 +580,7 @@ function rowHtml(t,i,key,opt){
     </div>
     <span class="tr-dur" id="dur-${key}-${i}">${fmtDur(t.duration)}${t.ok?'':(t.busy?' …':'')}</span>
     <button class="tr-btn play" data-play="${i}">${on&&api&&api.isPlaying()?'❚❚':'▶ 播放'}</button>
-    ${opt.saved?`<button class="tr-btn add admin-only" data-add="${i}" ${saved?'disabled':''}>${saved?'已收藏':'收藏 ♰'}</button>`:''}
+    ${opt.add?`<button class="tr-btn add admin-only" data-add="${i}" title="添加到歌单">＋ 添加</button>`:''}
     ${opt.onRemove?`<button class="tr-btn add admin-only" data-remove="${i}" title="从歌单移除">✕</button>`:''}
   </div>`;
 }
@@ -619,7 +649,7 @@ function bindRows(key){
   });
   st.el.addEventListener('click',e=>{
     const p=e.target.closest('[data-play]');if(p){playSmart(key,+p.dataset.play);return}
-    const a=e.target.closest('[data-add]');if(a){const t=st.items[+a.dataset.add];if(t)collectOne(t);return}
+    const a=e.target.closest('[data-add]');if(a){const t=st.items[+a.dataset.add];if(t)openAddPicker(t);return}
     const rm=e.target.closest('[data-remove]');if(rm){
       const scope=(st.opt&&st.opt.removeScope)?st.opt.removeScope():null;
       if(scope)removeTrack(scope,+rm.dataset.remove);
@@ -663,7 +693,7 @@ function renderCards(){
     const tr=p.tracks||[];
     /* 卡片封面：优先歌单自带封面，否则用第一首歌的封面；都没有就保持图标渐变 */
     const cv=p.cover||(tr[0]&&tr[0].cover)||'';
-    cards.push({kind:'saved',id:p.id,name:p.name,sub:tr.length+' 首 · 导入歌单',emoji:p.emoji||'✿',grad:GRADS[(i+1)%4],cover:cv,count:tr.length});
+    cards.push({kind:'saved',id:p.id,name:p.name,sub:tr.length?tr.length+' 首 · 自定义歌单':'空歌单 · 去搜歌添加',emoji:p.emoji||'✿',grad:GRADS[(i+1)%4],cover:cv,count:tr.length});
   });
   $('plCards').innerHTML=cards.map((c,i)=>`<div class="pcard" data-card="${i}">
     ${c.kind==='saved'?`<div class="pc-edit admin-only"><button data-ren="${escM(c.id)}" title="改名">✎</button><button data-del="${escM(c.id)}" title="删除歌单">🗑</button></div>`:''}
@@ -693,7 +723,7 @@ function openDetail(name,tracks,grad,emoji,pid,cover){
   const dcv=$('dtCover');
   if(cover){dcv.innerHTML=`<img src="${escM(cover)}" alt="" onerror="this.remove()">`;dcv.style.background=grad||GRADS[0]}
   else{dcv.innerHTML='';dcv.textContent=emoji||'♫';dcv.style.background=grad||GRADS[0]}
-  const opt={onRemove:true,removeScope:()=>pid?{kind:'saved',pid}:{kind:'legacy'}};
+  const opt={onRemove:true,removeScope:()=>pid?{kind:'saved',pid}:{kind:'legacy'},add:true};
   listState.detail={items:tracks.slice(),page:0,el:$('dtList'),pageBar:$('dtPage'),pageNo:$('dtNo'),prev:$('dtPrev'),next:$('dtNext'),opt,empty:'歌单是空的～',pid};
   /* 自动定位：这张歌单里有正在播放的歌就翻到那一页（跨源按 id/歌名匹配，不靠完整 url） */
   const api=window.__musicAPI;
@@ -708,7 +738,8 @@ function openDetail(name,tracks,grad,emoji,pid,cover){
   }
   bindPager('detail');bindRows('detail');renderList('detail');
   $('dtPlayAll').onclick=async()=>{
-    const api=window.__musicAPI;if(!api||!tracks.length)return;
+    const api=window.__musicAPI;
+    if(!api||!tracks.length){toast('歌单还是空的，去搜歌页添加几首吧');return}
     const ready=await Promise.all(tracks.slice(0,3).map(t=>makePlayable(t)));
     if(!ready.some(Boolean)){toast('这几首都放不了，换一张歌单试试 🥺');return}
     api.playList(tracks.map(t=>({name:t.name,url:t.url})),0);
@@ -721,7 +752,7 @@ $('dtBack').addEventListener('click',()=>showView('pl'));
 /* ================= 搜歌 ================= */
 let sServer='tencent';
 listState.sr={items:[],page:0,el:$('srList'),pageBar:$('srPage'),pageNo:$('srNo'),prev:$('srPrev'),next:$('srNext'),
-  opt:{saved:t=>kvMusic.some(x=>sameSong(x,t))},
+  opt:{add:true},
   empty:'没找到相关的歌，换个词或换个音源试试？'};
 bindPager('sr');bindRows('sr');
 async function searchSource(server,kw){
@@ -757,7 +788,7 @@ document.querySelectorAll('.sr-src-btn').forEach(b=>b.addEventListener('click',(
 
 /* ================= 导入歌单（解析 + 保存成卡片） ================= */
 listState.im={items:[],page:0,el:$('imList'),pageBar:$('imPage'),pageNo:$('imNo'),prev:$('imPrev'),next:$('imNext'),
-  opt:{saved:t=>kvMusic.some(x=>x.url===t.url)},empty:'粘一个歌单链接试试～'};
+  opt:{add:true},empty:'粘一个歌单链接试试～'};
 bindPager('im');bindRows('im');
 function parsePlink(v){
   v=(v||'').trim();let server='netease';
@@ -810,8 +841,8 @@ $('imSave').addEventListener('click',async()=>{
 });
 
 /* ================= 最近播放 / 播放列表 ================= */
-listState.recent={items:[],page:0,el:$('rcList'),pageBar:$('rcPage'),pageNo:$('rcNo'),prev:$('rcPrev'),next:$('rcNext'),empty:'还没有播放记录～'};
-listState.queue={items:[],page:0,el:$('qList'),pageBar:$('qPage'),pageNo:$('qNo'),prev:$('qPrev'),next:$('qNext'),opt:{queueMode:true},empty:'播放列表是空的～'};
+listState.recent={items:[],page:0,el:$('rcList'),pageBar:$('rcPage'),pageNo:$('rcNo'),prev:$('rcPrev'),next:$('rcNext'),opt:{add:true},empty:'还没有播放记录～'};
+listState.queue={items:[],page:0,el:$('qList'),pageBar:$('qPage'),pageNo:$('qNo'),prev:$('qPrev'),next:$('qNext'),opt:{queueMode:true,add:true},empty:'播放列表是空的～'};
 bindPager('recent');bindRows('recent');bindPager('queue');bindRows('queue');
 async function loadRecent(){
   const api=window.__musicAPI;
@@ -826,21 +857,102 @@ function renderQueue(){
 }
 $('rcClear').addEventListener('click',()=>{localStorage.removeItem('sg_recent');loadRecent();toast('已清空最近播放')});
 
-/* ================= 收藏单首 ================= */
-let pendingCollect=null;
-async function collectOne(t){
-  if(!await needToken()){pendingCollect=t;return}
-  const ok=await makePlayable(t);
-  const d=await getContent()||{articles:[],moments:[],projects:[],music:kvMusic,site:{}};
-  d.music=d.music||[];
-  const url=t.url||outerUrl(t.sid);
-  if(d.music.some(x=>x.url===url)){toast('这首歌已经在歌单里啦');return}
-  d.music.push({name:t.artist?t.name+' - '+t.artist:t.name,url});
+/* ================= 添加到歌单（选择器：可选任意歌单，含新建；同歌单去重） ================= */
+let pendingAdd=null;
+const LEGACY_NAME='圣光猫猫的歌单';
+function allTargets(){
+  return [{kind:'legacy',name:LEGACY_NAME}].concat((savedPlaylists||[]).map(p=>({kind:'saved',id:p.id,name:p.name})));
+}
+function targetHas(tg,t){
+  if(tg.kind==='legacy')return kvMusic.some(x=>sameSong(x,t));
+  const p=(savedPlaylists||[]).find(x=>x.id===tg.id);
+  return !!(p&&(p.tracks||[]).some(x=>sameSong(x,t)));
+}
+function openAddPicker(t){
+  if(!t)return;
+  pendingAdd=t;
+  $('pkSong').textContent='「'+(t.artist?t.name+' - '+t.artist:t.name)+'」加到哪里？';
+  $('pkNewName').value='';
+  paintPicker();
+  $('pkMask').classList.add('show');
+  if(window.applyPerm)window.applyPerm();
+}
+function paintPicker(){
+  const t=pendingAdd;if(!t)return;
+  $('pkList').innerHTML=allTargets().map(tg=>{
+    const has=targetHas(tg,t);
+    const p=tg.kind==='saved'?(savedPlaylists||[]).find(x=>x.id===tg.id):null;
+    const st=has?'已有 ✓':(tg.kind==='legacy'?kvMusic.length+' 首':((p&&p.tracks||[]).length+' 首'));
+    return `<button type="button" class="pk-item${has?' has':''}" data-pk="${tg.kind}|${tg.id||''}">${escM(tg.name)}<span class="pk-st">${st}</span></button>`;
+  }).join('')||'<div class="pk-item has">还没有任何歌单</div>';
+  $('pkList').querySelectorAll('[data-pk]').forEach(b=>b.addEventListener('click',()=>{
+    if(b.classList.contains('has')){toast('这个歌单里已经有这首啦');return}
+    addToTarget(b.dataset.pk);
+  }));
+}
+function trackFrom(t){
+  return t.server||t.sid
+    ? {name:t.artist?t.name+' - '+t.artist:t.name,artist:t.artist||'',url:t.url||outerUrl(t.sid)||'',server:t.server||'',sid:t.sid||'',cover:t.cover||''}
+    : {name:t.artist?t.name+' - '+t.artist:t.name,url:t.url||outerUrl(t.sid)||''};
+}
+async function addToTarget(key){
+  const t=pendingAdd;if(!t||!key)return;
+  const [kind,pid]=key.split('|');
+  if(!await needToken()){return}   /* 未登录弹密码框，登录成功后继续（pendingAdd） */
+  /* 先换源拿到能播的地址，添加的才是别的设备也能放的 */
+  await makePlayable(t).catch(()=>{});
+  const d=await getContent()||{articles:[],moments:[],projects:[],music:kvMusic,playlists:savedPlaylists,site:{}};
+  let name='';
+  if(kind==='legacy'){
+    d.music=d.music||[];
+    if(d.music.some(x=>sameSong(x,t))){toast(LEGACY_NAME+'里已经有这首啦');return}
+    d.music.push(trackFrom(t));name=LEGACY_NAME;
+  }else{
+    d.playlists=d.playlists||[];
+    const p=d.playlists.find(x=>x.id===pid);
+    if(!p){toast('歌单不存在了');return}
+    p.tracks=p.tracks||[];
+    if(p.tracks.some(x=>sameSong(x,t))){toast('「'+p.name+'」里已经有这首啦');return}
+    p.tracks.push(trackFrom(t));name=p.name;
+  }
   const r=await saveData(d);
-  if(r.ok){kvMusic=d.music;toast('已收进歌单 ✿');renderCards();Object.keys(listState).forEach(renderList)}
-  else if(r.status===401){token='';localStorage.removeItem('sg_token');pendingCollect=t;$('srMask').classList.add('show');$('srPwd').focus()}
+  if(r.ok){
+    kvMusic=d.music||kvMusic;savedPlaylists=d.playlists||savedPlaylists;
+    $('pkMask').classList.remove('show');pendingAdd=null;
+    toast('已添加到「'+name+'」 ✿');
+    renderCards();Object.keys(listState).forEach(renderList);
+  }else if(r.status===401){
+    token='';localStorage.removeItem('sg_token');
+    $('srMask').classList.add('show');$('srPwd').focus();
+  }
   else toast('保存失败，稍后再试试');
 }
+/* 新建歌单：管理员（侧栏按钮 & 选择器共用），返回新歌单对象或 null */
+async function createPlaylist(name){
+  if(!name||!name.trim()){toast('先给歌单起个名字呀');return null}
+  if(!await needToken())return null;
+  const d=await getContent()||{articles:[],moments:[],projects:[],music:kvMusic,playlists:savedPlaylists,site:{}};
+  d.playlists=d.playlists||[];
+  const p={id:'pl'+Date.now(),name:name.trim(),tracks:[],created:new Date().toISOString()};
+  d.playlists.push(p);
+  if(!await persistContent(d))return null;
+  savedPlaylists=d.playlists;renderCards();
+  toast('歌单「'+p.name+'」建好了 ✿');
+  return p;
+}
+$('plNewBtn').addEventListener('click',async()=>{
+  const name=prompt('新歌单名称：','我的歌单 '+new Date().toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'}));
+  if(name==null)return;
+  const p=await createPlaylist(name);
+  if(p)openDetail(p.name,[],GRADS[(savedPlaylists.length+1)%4],'✿',p.id);
+});
+$('pkNewGo').addEventListener('click',async()=>{
+  const t=pendingAdd;if(!t)return;
+  const p=await createPlaylist($('pkNewName').value);
+  if(p){pendingAdd=t;addToTarget('saved|'+p.id)}
+});
+$('pkNewName').addEventListener('keydown',e=>{if(e.key==='Enter')$('pkNewGo').click()});
+$('pkCancel').addEventListener('click',()=>{$('pkMask').classList.remove('show');pendingAdd=null});
 $('srVGo').addEventListener('click',async()=>{
   const pwd=$('srPwd').value;if(!pwd){toast('先输入管理密码呀');return}
   try{
@@ -851,14 +963,14 @@ $('srVGo').addEventListener('click',async()=>{
       window.dispatchEvent(new CustomEvent('sg-auth-change'));   /* 通知同页其他组件 */
       $('srMask').classList.remove('show');$('srPwd').value='';toast('验证通过，管理功能已解锁 ✿');
       applyPerm();renderCards();paintAuth();
-      if(pendingCollect){const pc=pendingCollect;pendingCollect=null;collectOne(pc)}
+      if(pendingAdd){const pa=pendingAdd;pendingAdd=null;openAddPicker(pa)}
       else if($('imNameRow').style.display!=='none'&&listState.im.items.length)$('imSave').click();
     }
     else if(r.status===429)toast('错太多次被锁啦，约 '+Math.ceil((d.retry||900)/60)+' 分钟后再试 🔒');
     else toast('密码不对，再想想～');
   }catch(e){toast('网络开小差了')}
 });
-$('srCancel').addEventListener('click',()=>{$('srMask').classList.remove('show');$('srPwd').value='';pendingCollect=null});
+$('srCancel').addEventListener('click',()=>{$('srMask').classList.remove('show');$('srPwd').value='';pendingAdd=null});
 $('srPwd').addEventListener('keydown',e=>{if(e.key==='Enter')$('srVGo').click()});
 
 /* ================= 歌曲详情弹窗（统一走全局组件，显示当前播放曲目） ================= */
