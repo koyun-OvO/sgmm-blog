@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
 <title>碎碎念 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201b">
+<link rel="stylesheet" href="assets/style.css?v=1201c">
 </head>
 <body data-page="moments">
 
@@ -95,8 +95,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201b"></script>
-<script src="assets/content.js?v=1201b"></script>
+<script src="assets/common.js?v=1201c"></script>
+<script src="assets/content.js?v=1201c"></script>
 <script>
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const list=document.getElementById('moList');
@@ -135,6 +135,9 @@ async function delMoment(i){
 function applyMomentPerm(){
   list.querySelectorAll('.mo-del').forEach(el=>{el.style.display=localStorage.getItem('sg_token')?'inline-block':'none'});
 }
+/* 登录状态可能在别处变化（退出登录/其他标签页登录），这些时机都要重刷按钮显隐 */
+window.addEventListener('pageshow',e=>{if(e.persisted)applyMomentPerm()});   /* 浏览器缓存恢复页面（如退出后返回本页） */
+window.addEventListener('storage',e=>{if(e.key==='sg_token')applyMomentPerm()});
 loadList();
 
 /* ---------- 快捷写碎碎念：先验证身份，再写内容 ---------- */
@@ -203,6 +206,7 @@ async function verify(){
       dateEl.value=todayStr();
       textEl.value='';
       showStep('edit');
+      applyMomentPerm();          /* 登录成功：已渲染的碎碎念立刻出现删除按钮 */
       setTimeout(()=>textEl.focus(),120);
     }
   }catch(e){

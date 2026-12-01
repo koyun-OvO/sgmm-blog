@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201b">
+<link rel="stylesheet" href="assets/style.css?v=1201c">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -364,8 +364,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201b"></script>
-<script src="assets/content.js?v=1201b"></script>
+<script src="assets/common.js?v=1201c"></script>
+<script src="assets/content.js?v=1201c"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -430,7 +430,7 @@ function prox(u){
 function probe(u,ms){
   return new Promise(res=>{
     const a=new Audio();a.preload='metadata';
-    const to=setTimeout(()=>{a.src='';res(null)},ms||4500);
+    const to=setTimeout(()=>{a.src='';res(null)},ms||7000);
     a.addEventListener('loadedmetadata',()=>{clearTimeout(to);const d=a.duration;a.src='';res(isFinite(d)&&d>0?d:null)},{once:true});
     a.addEventListener('error',()=>{clearTimeout(to);a.src='';res(null)},{once:true});
     a.src=prox(u);
@@ -459,8 +459,8 @@ function sameSong(a,b){
   if(ia&&ib&&ia===ib)return true;
   return !!(a.name&&a.name===b.name&&(a.artist||'')===(b.artist||''));
 }
-/* 已探测成功的时长+可用地址缓存（跨会话复用，点歌单秒出时长、秒播放） */
-const DUR_KEY='sg_dur_cache';
+/* 已探测成功的时长+可用地址缓存（跨会话复用，点歌单秒出时长、秒播放）。v2：丢弃旧版可能存了死链的数据 */
+const DUR_KEY='sg_dur_cache_v2';
 let durCache={};
 try{durCache=JSON.parse(localStorage.getItem(DUR_KEY)||'{}')||{}}catch(e){durCache={}}
 function durCacheKey(t){return songIdOf(t.url||'')||t.sid||((t.name||'')+'|'+(t.artist||''))}
@@ -495,10 +495,10 @@ async function candidates(t){
   return list;
 }
 async function makePlayable(t){
-  if(t.ok){if(t.duration)durCacheSet(t,t.duration);return true}
-  /* 缓存里有上次的成功地址就直接用（秒进） */
+  if(t.ok)return true;   /* 注意：此处不回写缓存——t.url 可能是没验证过的死链，回写会毒化缓存 */
+  /* 缓存里有上次验证成功的好地址：无条件覆盖（歌单里带的原始外链往往是死链） */
   const hit=durCacheGet(t);
-  if(hit&&hit.u){if(!t.url)t.url=hit.u;t.duration=t.duration||hit.d;t.ok=true;return true}
+  if(hit&&hit.u){t.url=hit.u;t.duration=t.duration||hit.d;t.ok=true;return true}
   const got=await probeFirst(await candidates(t));
   if(got){t.url=got.url;t.ok=true;t.duration=t.duration||got.duration;durCacheSet(t,got.duration);return true}
   return false;
@@ -655,7 +655,7 @@ function queueDurations(key){
     const t=st.items[i];
     if(t.ok||t.busy)continue;
     const hit=durCacheGet(t);
-    if(hit&&hit.d){t.duration=t.duration||hit.d;if(hit.u&&!t.url)t.url=hit.u;t.ok=true;
+    if(hit&&hit.d){t.duration=t.duration||hit.d;if(hit.u)t.url=hit.u;t.ok=true;
       const cell=document.getElementById('dur-'+key+'-'+i);if(cell)cell.textContent=fmtDur(t.duration);continue}
     if(t.busy)continue;
     t.busy=true;durQueue.push({t,key,i});
