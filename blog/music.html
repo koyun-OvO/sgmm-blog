@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1201e">
+<link rel="stylesheet" href="assets/style.css?v=1201f">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -365,8 +365,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1201e"></script>
-<script src="assets/content.js?v=1201e"></script>
+<script src="assets/common.js?v=1201f"></script>
+<script src="assets/content.js?v=1201f"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -626,16 +626,20 @@ function bindRows(key){
     }
   });
 }
-/* 后台预探测（并发 6；只排队探测，不缓存地址） */
+/* 后台预探测（并发 6；只排队探测，不缓存地址）。
+   整张列表全部入队：当前页优先，其余页按顺序排队——翻页时时长和可播状态已经备好 */
 const durQueue=[];let durRunning=0;
 function queueDurations(key){
   const st=listState[key];if(!st)return;
-  const s=st.page*ROWS_PAGE,e=s+ROWS_PAGE;
-  for(let i=s;i<e&&i<st.items.length;i++){
+  const n=st.items.length,cur=st.page*ROWS_PAGE;
+  const order=[];
+  for(let i=cur;i<Math.min(cur+ROWS_PAGE,n);i++)order.push(i);   /* 当前页先探 */
+  for(let i=0;i<n;i++){if(i>=cur&&i<cur+ROWS_PAGE)continue;order.push(i)}  /* 其余全部排队 */
+  order.forEach(i=>{
     const t=st.items[i];
-    if(t.ok||t.busy)continue;
+    if(t.ok||t.busy)return;
     t.busy=true;durQueue.push({t,key,i});
-  }
+  });
   pumpDur();
 }
 function pumpDur(){
