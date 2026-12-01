@@ -7,7 +7,8 @@ const TRACKS = [
 ];
 
 export async function onRequestGet({ env }) {
-  const norm = (u) => { try { return decodeURIComponent(u); } catch (e) { return u; } };
+  /* 归一化：剥协议与域名，decode——绝对/相对地址视为同一首，避免 KV 曲目重复 */
+  const norm = (u) => { try { return decodeURIComponent(String(u || '')).replace(/^https?:\/\/[^/]+/i, ''); } catch (e) { return u; } };
   const seen = new Set(TRACKS.map(t => norm(t.url)));
   const list = TRACKS.slice();
   try {
