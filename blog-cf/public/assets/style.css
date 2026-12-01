@@ -562,6 +562,12 @@ html.in-frame .to-top{bottom:20px}
 }
 .cmt-admin:hover{color:var(--pink-deep);background:rgba(255,255,255,.8)}
 
+/* 留言板：表情键放标题行右上（左下会被气泡播放器挡住翻页） */
+.cmt-emoji{
+  margin-left:auto;align-self:center;font-size:13px;padding:4px 9px;
+}
+.cmt-head{align-items:center}
+
 /* ---------- 碎碎念快捷添加 ---------- */
 .quick-mo{
   position:fixed;right:26px;bottom:96px;z-index:60;width:48px;height:48px;

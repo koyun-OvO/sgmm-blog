@@ -707,6 +707,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
         <div class="cmt-head">
           <span class="cmt-title">💬 留言板</span>
           <span class="cmt-count" id="cmtCount">…</span>
+          <button type="button" class="emoji-btn cmt-emoji" id="cmtEmoji" title="插入表情">😊</button>
           <button class="cmt-admin" id="cmtAdmin" title="站长登录后可以删除留言">${localStorage.getItem('sg_token')?'站长模式 ✦':'站长'}</button>
         </div>
         <div class="cmt-list" id="cmtList"><div class="cmt-empty">留言加载中…</div></div>
@@ -714,7 +715,6 @@ window.__IN_FRAME__ = (window.top !== window.self);
           <input class="cmt-name" id="cmtName" maxlength="16" placeholder="怎么称呼你呀？留空就随机送你一个可爱名字">
           <textarea class="cmt-text" id="cmtText" maxlength="500" placeholder="说点什么吧～悄悄话也欢迎"></textarea>
           <div class="cmt-form-foot">
-            <button type="button" class="emoji-btn" id="cmtEmoji" title="插入表情">😊</button>
             <span class="cmt-hint">头像会跟着昵称随机变</span>
             <button class="cmt-send" id="cmtSend">喵一声 ✿</button>
           </div>

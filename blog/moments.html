@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
 <title>碎碎念 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1202b">
+<link rel="stylesheet" href="assets/style.css?v=0.7.0">
 </head>
 <body data-page="moments">
 
@@ -96,8 +96,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1202b"></script>
-<script src="assets/content.js?v=1202b"></script>
+<script src="assets/common.js?v=0.7.0"></script>
+<script src="assets/content.js?v=0.7.0"></script>
 <script>
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const list=document.getElementById('moList');
@@ -165,16 +165,7 @@ function showStep(step){
 }
 function openPop(){
   pwdEl.value='';
-  /* 写作钥匙单独记在 sg_mo_token（与站长模式 sg_token 分开）：有钥匙直接进写作 */
-  const cached=localStorage.getItem('sg_mo_token')||localStorage.getItem('sg_token');
-  if(cached){
-    dateEl.value=todayStr();
-    textEl.value='';
-    showStep('edit');
-    mask.classList.add('show');
-    setTimeout(()=>textEl.focus(),120);
-    return;
-  }
+  /* 钥匙虽然记住，但每次点 ✎ 都要先弹密码页（保险）：留空按「验证进入」才用记住的钥匙 */
   showStep('pwd');
   mask.classList.add('show');
   setTimeout(()=>pwdEl.focus(),120);
