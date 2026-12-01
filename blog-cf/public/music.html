@@ -7,7 +7,7 @@
 <meta name="description" content="圣光猫猫(koyun)的博客音乐台：歌单、全网搜歌、歌单导入，搜到就能听。">
 <meta name="theme-color" content="#fdf7fa">
 <title>音乐 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1133b">
+<link rel="stylesheet" href="assets/style.css?v=1134a">
 <style>
 .music-page{max-width:1000px;margin:0 auto;padding:104px 20px 80px}
 /* ===== 无外层卡片：顶栏 + 左栏 + 主区 ===== */
@@ -164,8 +164,10 @@
 .sr-foot{display:flex;gap:10px;justify-content:center;margin-top:6px}
 @media(max-width:680px){
   .mu-body{flex-direction:column;gap:14px}
-  .mu-side{width:auto;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}
-  .side-item{flex:none;padding:9px 13px}
+  /* 侧栏横滑条必须锁定一整行宽（width:100%），否则会按内容撑开把主区挤窄 */
+  .mu-side{width:100%;min-width:0;flex:none;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .side-item{flex:none;padding:9px 12px}
+  .side-handle{display:none}
   .pl-head{flex-direction:column;align-items:flex-start;gap:12px}
   /* 手机端歌单卡片缩小 */
   .pc-grid{grid-template-columns:repeat(2,1fr);gap:10px}
@@ -265,7 +267,7 @@
       <!-- 搜歌 -->
       <div class="mu-view" id="viewSr">
         <div class="sr-bar">
-          <input class="sr-in" id="srKw" maxlength="40" placeholder="歌名 / 歌手，比如：以父之名">
+          <input class="sr-in" id="srKw" maxlength="40" placeholder="歌名 / 歌手">
           <button class="sr-go" id="srGo">搜 索</button>
         </div>
         <div class="sr-src">
@@ -333,7 +335,7 @@
 
 <button class="to-top" id="toTop" aria-label="返回顶部">↑</button>
 
-<a class="quick-mo admin-only" href="editor.html?tab=music" title="上传音乐" style="align-items:center;justify-content:center;text-decoration:none;font-size:24px">＋</a>
+<a class="quick-mo admin-only" href="editor.html?tab=music" title="上传音乐" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:24px">＋</a>
 
 <div class="player glass" id="player">
   <div class="disc" id="disc"></div>
@@ -359,8 +361,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1133b"></script>
-<script src="assets/content.js?v=1133b"></script>
+<script src="assets/common.js?v=1134a"></script>
+<script src="assets/content.js?v=1134a"></script>
 <script>
 const escM=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const COVERS=['linear-gradient(135deg,#f6a3c0,#f48fb8)','linear-gradient(135deg,#b6a6e8,#a08fd8)','linear-gradient(135deg,#8fdbcb,#7fd8c8)','linear-gradient(135deg,#ecc98a,#e0b26e)'];
@@ -405,17 +407,19 @@ async function neteaseMatch(t){
     return bs>=2?best:null;
   }catch(e){return null}
 }
+/* 网易外链可能 302 到 http:// CDN，https 页面（手机端尤其）会被混合内容拦截 → 统一升级 */
+function httpsUp(u){try{return (typeof u==='string'&&/^http:\/\/(?!localhost)/.test(u))?u.replace(/^http:\/\//,'https://'):u}catch(e){return u}}
 function probe(u,ms){
   return new Promise(res=>{
     const a=new Audio();a.preload='metadata';
     const to=setTimeout(()=>{a.src='';res(null)},ms||9000);
     a.addEventListener('loadedmetadata',()=>{clearTimeout(to);const d=a.duration;a.src='';res(isFinite(d)&&d>0?d:null)},{once:true});
     a.addEventListener('error',()=>{clearTimeout(to);a.src='';res(null)},{once:true});
-    a.src=u;
+    a.src=httpsUp(u);
   });
 }
 async function candidates(t){
-  const list=[];const push=u=>{if(u&&!list.includes(u))list.push(u)};
+  const list=[];const push=u=>{if(u){u=httpsUp(u);if(!list.includes(u))list.push(u)}};
   if(t.server==='netease'&&t.sid)push(outerUrl(t.sid));
   if(t.url&&!isMetoProxy(t.url))push(t.url);
   if(!t.nid)t.nid=await neteaseMatch(t);
