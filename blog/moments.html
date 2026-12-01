@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
 <title>碎碎念 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=0.7.0">
+<link rel="stylesheet" href="assets/style.css?v=0.7.1">
 </head>
 <body data-page="moments">
 
@@ -96,23 +96,53 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=0.7.0"></script>
-<script src="assets/content.js?v=0.7.0"></script>
+<script src="assets/common.js?v=0.7.1"></script>
+<script src="assets/content.js?v=0.7.1"></script>
 <script>
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const list=document.getElementById('moList');
 const todayStr=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
 
+const MO_PAGE=15;          /* 一屏最多显示的条数，更早的折叠 */
+let moExpanded=false;      /* 展开状态：发/删重渲染后不重新折叠 */
+function moMonthKey(ds){
+  const m=String(ds||'').match(/(\d{4})[.\/\-年\s]+(\d{1,2})/);
+  return m?(+m[1])+' 年 '+(+m[2])+' 月':'';
+}
 async function loadList(){
   const BLOG=await window.loadContent();
   const moments=(BLOG&&BLOG.moments)||[];
-  list.innerHTML=moments.map((m,i)=>`
-    <div class="moment reveal in">
-      <div class="moment-date">${esc(m.date)}<button type="button" class="mo-del admin-only" data-mi="${i}" title="删除这条碎碎念">🗑</button></div>
-      <div class="moment-text"><span class="dim">${esc(m.text)}</span></div>
-    </div>`).join('')||'<div class="loading-slot">还没有碎碎念，点右下角 ✎ 写一条吧</div>';
+  if(!moments.length){
+    list.innerHTML='<div class="loading-slot">还没有碎碎念，点右下角 ✎ 写一条吧</div>';
+    applyMomentPerm();return;
+  }
+  /* 按月分组（保持时间线顺序；认不出年月的归入「旧时光」） */
+  const groups=[],gidx={};
+  moments.forEach(m=>{
+    const k=moMonthKey(m.date)||'✿ 旧时光';
+    if(gidx[k]===undefined){gidx[k]=groups.length;groups.push({key:k,items:[]})}
+    groups[gidx[k]].items.push(m);
+  });
+  /* 折叠：最新 15 条默认展示，其余（可能跨月）藏起来 */
+  const hide=new Set();
+  if(!moExpanded){
+    let shown=0;
+    for(const g of groups)for(const it of g.items){
+      if(shown>=MO_PAGE)hide.add(it);else shown++;
+    }
+  }
+  list.innerHTML=groups.map(g=>`
+    <div class="mo-month-head reveal in"><span class="mo-month-t">${esc(g.key)}</span><span class="mo-month-n">${g.items.length} 条</span></div>
+    ${g.items.map(it=>`
+      <div class="moment reveal in${hide.has(it)?' mo-folded':''}">
+        <div class="moment-date">${esc(it.date)}<button type="button" class="mo-del admin-only" data-mi="${moments.indexOf(it)}" title="删除这条碎碎念">🗑</button></div>
+        <div class="moment-text"><span class="dim">${esc(it.text)}</span></div>
+      </div>`).join('')}`).join('')
+    +(hide.size?`<button class="mo-more" id="moMore">🐾 还有 ${hide.size} 条更早的碎碎念，点开看看</button>`:'');
   applyMomentPerm();
   list.querySelectorAll('[data-mi]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();delMoment(+b.dataset.mi)}));
+  const more=document.getElementById('moMore');
+  if(more)more.addEventListener('click',()=>{moExpanded=true;loadList()});
 }
 /* 碎碎念删除（管理员）：拿最新整包 → 过滤 → POST 回写 */
 async function delMoment(i){

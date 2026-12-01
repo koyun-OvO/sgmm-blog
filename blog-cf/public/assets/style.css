@@ -268,6 +268,19 @@ nav{
 .moment-text{color:var(--ink);font-size:14.8px;margin-top:2px}
 .moment-text .dim{color:var(--ink-soft)}
 
+/* 碎碎念：按月分组 + 更早的折叠 */
+.mo-month-head{display:flex;align-items:baseline;gap:10px;margin:24px 0 12px}
+.moments .mo-month-head:first-child{margin-top:0}
+.mo-month-t{font-weight:900;font-size:15px;color:var(--ink)}
+.mo-month-n{font-family:var(--round);font-size:11px;font-weight:700;letter-spacing:1px;color:var(--ink-soft)}
+.moment.mo-folded{display:none}
+.mo-more{
+  display:block;margin:18px auto 4px;border:1px dashed rgba(244,143,184,.45);cursor:pointer;
+  font-family:var(--round);font-size:12.5px;font-weight:700;letter-spacing:1px;color:var(--pink-deep);
+  background:rgba(255,255,255,.6);padding:9px 22px;border-radius:999px;transition:all .2s;
+}
+.mo-more:hover{background:rgba(244,143,184,.14);transform:translateY(-1px)}
+
 /* ---------- 项目卡片 ---------- */
 .project-grid{display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:720px){.project-grid{grid-template-columns:repeat(2,1fr)}}
