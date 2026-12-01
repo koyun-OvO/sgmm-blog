@@ -8,7 +8,7 @@
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
 <title>碎碎念 · 圣光猫猫</title>
-<link rel="stylesheet" href="assets/style.css?v=1202a">
+<link rel="stylesheet" href="assets/style.css?v=1202b">
 </head>
 <body data-page="moments">
 
@@ -57,10 +57,10 @@
 <button class="quick-mo" id="quickMo" aria-label="写碎碎念">✎</button>
 <div class="mo-mask" id="moMask">
   <div class="mo-pop glass">
-    <!-- 第一步：验证站长身份 -->
+    <!-- 第一步：验证写作身份（只解锁写作，不进入站长模式） -->
     <div id="moStepPwd">
-      <div class="mo-pop-title">🔒 站长验证</div>
-      <p class="mo-tip">写碎碎念前先验证一下身份呀～<br>验证通过会记住你，以后直接写</p>
+      <div class="mo-pop-title">✎ 写碎碎念</div>
+      <p class="mo-tip">这是写作钥匙，验证过会记住，下次直接写～<br>删除要用留言板右上角的「站长模式」哦</p>
       <input class="mo-pwd" id="moPwd" type="password" placeholder="站长密码（验证过可留空直接进入）">
       <div class="mo-pop-foot">
         <button class="mo-cancel" id="moCancel">取消</button>
@@ -96,8 +96,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=1202a"></script>
-<script src="assets/content.js?v=1202a"></script>
+<script src="assets/common.js?v=1202b"></script>
+<script src="assets/content.js?v=1202b"></script>
 <script>
 const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
 const list=document.getElementById('moList');
@@ -117,7 +117,7 @@ async function loadList(){
 /* 碎碎念删除（管理员）：拿最新整包 → 过滤 → POST 回写 */
 async function delMoment(i){
   const token=localStorage.getItem('sg_token')||'';
-  if(!token){toast('先通过右下角 ✎ 验证一下站长身份呀');return}
+  if(!token){toast('删除要站长权限：先在留言板点右上角「站长模式」登录哦');return}
   if(!(await window.uiConfirm('确定删除这条碎碎念吗？删了就找不回来了哦','删除')))return;
   try{
     const r=await fetch('api/content',{cache:'no-store'});
@@ -165,6 +165,16 @@ function showStep(step){
 }
 function openPop(){
   pwdEl.value='';
+  /* 写作钥匙单独记在 sg_mo_token（与站长模式 sg_token 分开）：有钥匙直接进写作 */
+  const cached=localStorage.getItem('sg_mo_token')||localStorage.getItem('sg_token');
+  if(cached){
+    dateEl.value=todayStr();
+    textEl.value='';
+    showStep('edit');
+    mask.classList.add('show');
+    setTimeout(()=>textEl.focus(),120);
+    return;
+  }
   showStep('pwd');
   mask.classList.add('show');
   setTimeout(()=>pwdEl.focus(),120);
@@ -190,25 +200,26 @@ async function login(pwd){
   }
   if(!r.ok)return null;
   const d=await r.json();
-  localStorage.setItem('sg_token',d.token);
+  /* 关键：写作钥匙存独立的 sg_mo_token，绝不写 sg_token——✎ 只解锁写作，不进入站长模式 */
+  localStorage.setItem('sg_mo_token',d.token);
   return d.token;
 }
 /* 第一步：验证 */
 async function verify(){
   verifyEl.disabled=true;verifyEl.textContent='验证中…';
   try{
-    const cached=localStorage.getItem('sg_token');
+    const cached=localStorage.getItem('sg_mo_token')||localStorage.getItem('sg_token');
     let token=null;
     if(!pwdEl.value.trim()&&cached)token=cached;      /* 验证过：留空直接进 */
     else if(pwdEl.value.trim())token=await login(pwdEl.value.trim());
     if(!token){
-      localStorage.removeItem('sg_token');
+      localStorage.removeItem('sg_mo_token');          /* 只清写作钥匙，不动站长登录 */
       refuse();
     }else{
       dateEl.value=todayStr();
       textEl.value='';
       showStep('edit');
-      applyMomentPerm();          /* 登录成功：已渲染的碎碎念立刻出现删除按钮 */
+      /* 注意：这里不授予站长模式，删除按钮的显隐只跟随 sg_token（留言板「站长模式」） */
       setTimeout(()=>textEl.focus(),120);
     }
   }catch(e){
@@ -226,7 +237,8 @@ sendEl.addEventListener('click',async()=>{
   if(!text){toast('还没写内容呢～');return}
   sendEl.disabled=true;sendEl.textContent='保存中…';
   try{
-    const token=localStorage.getItem('sg_token')||'';
+    /* 优先用写作钥匙（✎ 验证），其次站长登录态 */
+    const token=localStorage.getItem('sg_mo_token')||localStorage.getItem('sg_token')||'';
     /* 取当前内容（保存过的优先，否则用内置数据） */
     let content=null;
     try{
@@ -246,10 +258,10 @@ sendEl.addEventListener('click',async()=>{
       toast('已写进碎碎念 ✿');
       loadList();
     }else if(r2.status===401){
-      /* 登录过期：退回密码步骤重新验证 */
-      localStorage.removeItem('sg_token');
+      /* 写作钥匙过期：退回密码步骤重新验证（只清写作钥匙，不动站长登录） */
+      localStorage.removeItem('sg_mo_token');
       showStep('pwd');
-      refuse('登录过期啦，重新验证一下就好～ 🔑');
+      refuse('写作钥匙过期啦，重新验证一下就好～ 🔑');
     }else{
       toast('保存失败啦，稍后再试试');
     }

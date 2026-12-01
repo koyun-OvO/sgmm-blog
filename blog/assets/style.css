@@ -666,6 +666,16 @@ html.in-frame .to-top{bottom:20px}
   padding:4px 0;border-radius:8px;transition:transform .12s,background .15s;
 }
 .emoji-cell:hover{background:rgba(244,143,184,.16);transform:scale(1.25)}
+.emoji-pager{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-top:7px;padding-top:6px;border-top:1px dashed rgba(244,143,184,.35);
+}
+.emoji-pg{
+  border:none;cursor:pointer;font-family:var(--round);font-size:11.5px;font-weight:700;
+  color:var(--pink-deep);background:transparent;padding:3px 9px;border-radius:8px;transition:background .15s;
+}
+.emoji-pg:hover{background:rgba(244,143,184,.16)}
+.emoji-pg-no{font-size:11px;color:#a58fa0;font-weight:700;letter-spacing:1px}
 
 /* ---------- 正文扩展排版（加粗/列表/引用，文章与项目详情共用） ---------- */
 .ap-body blockquote,.pp-body blockquote{

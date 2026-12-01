@@ -714,6 +714,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
           <input class="cmt-name" id="cmtName" maxlength="16" placeholder="怎么称呼你呀？留空就随机送你一个可爱名字">
           <textarea class="cmt-text" id="cmtText" maxlength="500" placeholder="说点什么吧～悄悄话也欢迎"></textarea>
           <div class="cmt-form-foot">
+            <button type="button" class="emoji-btn" id="cmtEmoji" title="插入表情">😊</button>
             <span class="cmt-hint">头像会跟着昵称随机变</span>
             <button class="cmt-send" id="cmtSend">喵一声 ✿</button>
           </div>
@@ -724,6 +725,12 @@ window.__IN_FRAME__ = (window.top !== window.self);
           sendEl=box.querySelector('#cmtSend'),
           adminBtn=box.querySelector('#cmtAdmin');
     nameEl.value=localStorage.getItem('sg_cmt_name')||'';
+    /* 表情键：与碎碎念共用选择器（脚本顺序靠后，点击时才取，带兜底） */
+    const cmtEmojiBtn=box.querySelector('#cmtEmoji');
+    cmtEmojiBtn.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(window.sgEmoji)window.sgEmoji.open(e.currentTarget,textEl);
+    });
 
     /* 站长入口：输入管理密码（与服务端后台同一个），登录成功后留言可删 */
     adminBtn.addEventListener('click',async()=>{
@@ -807,20 +814,22 @@ window.__IN_FRAME__ = (window.top !== window.self);
   else boot();
 })();
 
-/* ---------- 表情选择器（碎碎念/编辑器共用） ---------- */
+/* ---------- 表情选择器（碎碎念/留言板/编辑器共用）：分类+分页+跟随滚动 ---------- */
 (function(){
   const RECENT_KEY='sg_emoji_recent';
   const RECENT_SEED=['✿','😊','🌸','❤️','⭐','✨','🎀','👍','🥰','😭','😴','🎉','🐱','🍓','🤔','🌙'];
+  const PAGE_SIZE=32;   /* 网格 8 列 × 4 行 */
   const CATS=[
     {name:'常用',recent:true},
-    {name:'心情',icons:['😊','😆','🥰','😍','😘','😉','🤗','🤔','😐','😶','😴','😪','🥺','😢','😭','😤','😖','😣','🤩','😳','😇','😈','🤡','👻','😱','🥶','🥵','🤒','🤧','🤠','🥳','🫠']},
-    {name:'猫猫动物',icons:['🐱','🐰','🐻','🐼','🐨','🐶','🦊','🐺','🐷','🐹','🐭','🐸','🐵','🙈','🦄','🐔','🐤','🦆','🦉','🦋','🐌','🐝','🐞','🐢','🐍','🐙','🦀','🐬','🐳','🦖','🦕','🐾']},
-    {name:'食物',icons:['🍓','🍒','🍑','🍊','🍋','🍉','🍇','🍎','🍌','🍍','🥭','🍰','🎂','🧁','🍮','🍪','🍩','🍫','🍬','🍭','🍦','🥐','🍞','🥨','🍙','🍜','🍣','🍟','🍔','🍿','🧋','🍵']},
-    {name:'花与自然',icons:['🌸','🌷','🌹','🌻','🌼','💐','🌺','🪷','🍀','🍁','🍂','🌿','🌱','🌵','🌴','🌲','🌈','☀️','🌤️','⛅','🌧️','⛈️','❄️','☃️','🌊','💧','🔥','🌟','⭐','✨','💫','🌙']},
-    {name:'手势符号',icons:['👋','🤚','✋','🤙','👍','👎','👊','✊','🤛','🤜','👏','🙌','🤝','🙏','💪','🫶','👈','👉','👆','👇','☝️','✌️','🤞','🤟','🤘','👌','🤌','✍️','💅','👀','💤','🎉']},
-    {name:'装饰',icons:['✿','❀','✦','✧','★','☆','☾','☽','❤','💔','💯','🔥','✨','💫','🎀','🎁','🎵','🎶','📌','📍','🔍','💡','⚡','☄️','🍃','🫧','♻️','❓','❗','➕','➖','〰️','🆗']},
+    {name:'心情',icons:['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','🤬','😈','👿','💀','💩','🤡','👻','👽','🤖']},
+    {name:'猫猫动物',icons:['🐱','🐈','🐈‍⬛','🐶','🐕','🐩','🐺','🦊','🦝','🐷','🐖','🐗','🐮','🐄','🐂','🐃','🐑','🐐','🦙','🦌','🐎','🫎','🦓','🦒','🐪','🐫','🐭','🐹','🐰','🐇','🐿️','🦫','🦔','🦇','🐻','🐻‍❄️','🐨','🐼','🦥','🦘','🐘','🦏','🦛','🐒','🦍','🙈','🙉','🙊','🦎','🐊','🐢','🐍','🐲','🐉','🦕','🦖','🐸','🐧','🐤','🐣','🐥','🐦','🦆','🦢','🦜','🦅','🦉','🕊️','🦩','🦚','🦃','🐓','🐔','🦋','🐛','🐜','🐝','🐞','🦗','🕷️','🦂','🦟','🐌','🐚','🐙','🦑','🦐','🦞','🦀','🐠','🐟','🐡','🐬','🐳','🐋','🦈','🦭','🐾']},
+    {name:'食物',icons:['🍓','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🌽','🥕','🧄','🧅','🥔','🍠','🍄','🥜','🌰','🍞','🥐','🥖','🥨','🥯','🥞','🧇','🧈','🍳','🥓','🍔','🍟','🍕','🌭','🥪','🌮','🌯','🥙','🍜','🍝','🍣','🍱','🍛','🍚','🍙','🍘','🍥','🥟','🥠','🥡','🍢','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿','🍩','🍪','☕','🍵','🧋','🧃','🥤','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🥛','🍯','🧂','🍎','🍏','🍐','🍊','🍋','🍌','🍉','🍇','🫐','🍈']},
+    {name:'花与自然',icons:['🌸','💮','🏵️','🌹','🥀','🌺','🌻','🌼','🌷','🪷','💐','🌾','🌿','☘️','🍀','🍁','🍂','🍃','🌱','🌲','🌳','🌴','🌵','🎍','🪴','🎋','🌊','💧','💦','☔','☂️','🌈','☀️','🌤️','⛅','🌥️','☁️','🌧️','⛈️','🌩️','🌨️','❄️','☃️','⛄','🌬️','💨','🌪️','🌫️','🔥','⭐','🌟','✨','⚡','☄️','💫','🌙','🌚','🌝','🌞','🌛','🌜','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌍','🪨','🏔️','⛰️','🏕️','🏖️','🏜️','🌋','🗺️','🧭']},
+    {name:'手势',icons:['👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🫶','🦵','🦶','👂','👃','🧠','👀','👁️','👄','👅','👣','🤰','🤱','💁','🙅','🙆','🙋','🤦','🤷','🙎','🙍','🙇']},
+    {name:'装饰',icons:['✿','❀','✾','✽','❁','✦','✧','★','☆','✩','✪','☾','☽','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💯','💥','💬','💭','🎀','🎁','🎈','🎉','🎊','🪄','🔮','🧿','🎵','🎶','🎼','🎹','🎤','🎧','🎸','🥁','🎺','🎻','📜','✉️','💌','📌','📍','📎','✂️','🔒','🔑','🗝️','🔨','🛠️','⚙️','🧲','💡','🕯️','🧸','🪆','🎮','🕹️','🎲','🧩','🎯','🎨','🏆','🥇','🎖️','👑','💍','💎','⏳','⏰','🔔','📣','❗','❓','❔','〰️','➕','➖','✅','❌','⭕','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🟤','🔺','🔻','💠','♻️','🆗','🉑']}
   ];
-  let panel=null,curTab=0,ta=null;
+  let panel=null,curTab=0,curPage=0,ta=null,curAnchor=null;
+  const pageMem={};   /* 每个分类记住翻到第几页 */
 
   function recent(){try{return JSON.parse(localStorage.getItem(RECENT_KEY))||RECENT_SEED.slice()}catch(e){return RECENT_SEED.slice()}}
   function pushRecent(em){
@@ -829,6 +838,21 @@ window.__IN_FRAME__ = (window.top !== window.self);
       localStorage.setItem(RECENT_KEY,JSON.stringify(r));
     }catch(e){}
   }
+  function iconsOf(i){const c=CATS[i];return c.recent?recent():c.icons}
+  function pageCount(i){return Math.max(1,Math.ceil(iconsOf(i).length/PAGE_SIZE))}
+
+  /* 跟随锚点重新定位（滚动/窗口变化时调用，capture 捕获内部容器滚动） */
+  function reposition(){
+    if(!curAnchor||!document.contains(curAnchor))return;
+    const r=curAnchor.getBoundingClientRect();
+    const pw=panel.offsetWidth,ph=panel.offsetHeight;
+    let x=r.right-pw,y=r.bottom+8;
+    if(x<10)x=10;
+    if(x+pw>innerWidth-10)x=Math.max(10,innerWidth-10-pw);
+    if(y+ph>innerHeight-10)y=Math.max(10,r.top-ph-8);
+    panel.style.left=x+'px';panel.style.top=y+'px';
+  }
+
   function build(){
     panel=document.createElement('div');
     panel.className='emoji-panel glass';
@@ -837,7 +861,13 @@ window.__IN_FRAME__ = (window.top !== window.self);
     panel.addEventListener('click',e=>{
       e.stopPropagation();
       const tab=e.target.closest('.emoji-tab');
-      if(tab){curTab=+tab.dataset.i;renderTabs();renderGrid();return}
+      if(tab){pageMem[curTab]=curPage;curTab=+tab.dataset.i;curPage=pageMem[curTab]||0;renderTabs();renderGrid();return}
+      const pg=e.target.closest('.emoji-pg');
+      if(pg){
+        const n=pageCount(curTab);
+        curPage=pg.dataset.d==='p'?(curPage-1+n)%n:(curPage+1)%n;
+        pageMem[curTab]=curPage;renderGrid();return;
+      }
       const cell=e.target.closest('.emoji-cell');
       if(cell&&ta){
         const em=cell.textContent;
@@ -847,11 +877,14 @@ window.__IN_FRAME__ = (window.top !== window.self);
         try{ok=document.execCommand('insertText',false,em)}catch(err){}
         if(!ok){ta.setRangeText(em,sIdx,eIdx,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
         pushRecent(em);
+        if(CATS[curTab].recent)renderGrid();   /* 常用页：插入后重排最近使用 */
       }
     });
     document.addEventListener('click',e=>{
       if(panel.style.display!=='none'&&!panel.contains(e.target)&&!(ta&&ta.contains(e.target))&&!e.target.closest('.emoji-btn'))panel.style.display='none';
     });
+    window.addEventListener('scroll',()=>{if(panel.style.display!=='none')reposition()},{capture:true,passive:true});
+    window.addEventListener('resize',()=>{if(panel.style.display!=='none')reposition()});
     renderTabs();renderGrid();
   }
   function renderTabs(){
@@ -865,22 +898,23 @@ window.__IN_FRAME__ = (window.top !== window.self);
   function renderGrid(){
     let g=panel.querySelector('.emoji-grid');
     if(!g){g=document.createElement('div');g.className='emoji-grid';panel.appendChild(g)}
-    const icons=CATS[curTab].recent?recent():CATS[curTab].icons;
-    g.innerHTML=icons.map(x=>'<button type="button" class="emoji-cell">'+x+'</button>').join('');
+    let pgr=panel.querySelector('.emoji-pager');
+    if(!pgr){pgr=document.createElement('div');pgr.className='emoji-pager';panel.appendChild(pgr)}
+    const icons=iconsOf(curTab),n=pageCount(curTab);
+    if(curPage>=n)curPage=0;
+    g.innerHTML=icons.slice(curPage*PAGE_SIZE,(curPage+1)*PAGE_SIZE).map(x=>'<button type="button" class="emoji-cell">'+x+'</button>').join('');
+    pgr.style.display=n>1?'':'none';
+    pgr.innerHTML='<button type="button" class="emoji-pg" data-d="p">‹ 上一页</button><span class="emoji-pg-no">'+(curPage+1)+' / '+n+'</span><button type="button" class="emoji-pg" data-d="n">下一页 ›</button>';
   }
   function open(anchor,textarea){
     if(!panel)build();
-    ta=textarea;
-    panel.style.display=panel.style.display==='none'?'':'none';
-    if(panel.style.display==='none')return;
-    curTab=0;renderTabs();renderGrid();
-    const r=anchor.getBoundingClientRect();
+    ta=textarea;curAnchor=anchor;
+    if(panel.style.display!=='none'){panel.style.display='none';return}
+    curPage=pageMem[curTab]||0;
+    renderTabs();renderGrid();
     panel.style.visibility='hidden';panel.style.display='';
-    const pw=panel.offsetWidth,ph=panel.offsetHeight;
-    let x=r.right-pw,y=r.bottom+8;
-    if(x<10)x=10;
-    if(y+ph>innerHeight-10)y=r.top-ph-8;
-    panel.style.left=x+'px';panel.style.top=Math.max(10,y)+'px';panel.style.visibility='';
+    reposition();
+    panel.style.visibility='';
   }
   window.sgEmoji={open};
 })();
