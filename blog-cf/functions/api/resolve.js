@@ -48,16 +48,18 @@ export async function onRequestGet(context) {
   const arr = await gd({ types: 'search', source: 'joox', name: (name + ' ' + artist).trim(), count: '5', pages: '1' });
   if (!Array.isArray(arr) || !arr.length) return json({ url: null, error: 'search fail' });
 
-  /* 打分选最像的：歌名全等>互相包含，歌手包含加分；避免搜出翻唱/Live 跑偏 */
-  const nm = norm(name), ar = norm(artist);
+  /* 打分选最像的：原始名全等>深度归一名全等>互相包含，歌手包含加分 */
+  const nm = norm(name), nmRaw = nm, ar = norm(artist);
   let best = null, bs = 0;
   for (const x of arr) {
-    const xn = norm(x.name);
+    const xnRaw = norm(x.name);
+    const xn = norm(xnRaw.toLowerCase().replace(/[（(].*?[)）]/g, '').replace(/live|remix|cover|demo|instrumental|version/g, '').replace(/版$/, ''));
     const xaRaw = Array.isArray(x.artist) ? x.artist.join('/') : (x.artist || '');
     const xa = norm(xaRaw);
     let s = 0;
-    if (xn === nm) s += 3;
-    else if (xn && (xn.includes(nm) || nm.includes(xn))) s += 2;
+    if (xnRaw === nmRaw) s += 3;
+    else if (xn === nm) s += 2;
+    else if (xn && (xn.includes(nm) || nm.includes(xn))) s += 1;
     if (ar && xa && (xa.includes(ar) || ar.includes(xa))) s += 1;
     if (s > bs) { bs = s; best = x; }
   }
