@@ -26,3 +26,5 @@ Thumbs.db
 output/
 *.docx
 push_err.txt
+
+# deploy notes
