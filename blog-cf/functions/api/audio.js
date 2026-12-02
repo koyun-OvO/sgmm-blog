@@ -26,13 +26,7 @@ export async function onRequestGet(context) {
 
   let up;
   try {
-    /* 边缘缓存：只缓存「直出音频」的主机（injahow 解析直链、QQ/酷狗/网易 CDN）。
-       不缓存 music.163.com —— outer/url 是 302 入口，网易对海外 IP 会落 HTML 反爬页，
-       缓存它只会把 HTML 存一天。同 URL 音频缓存 1 天，重复播放/拖进度不打回源站 */
-    const cacheOpts = /music\.163\.com/i.test(target)
-      ? {}
-      : { cf: { cacheEverything: true, cacheTtl: 86400 } };
-    up = await fetch(target, { headers, redirect: 'follow', ...cacheOpts });
+    up = await fetch(target, { headers, redirect: 'follow' });
   } catch (e) {
     return new Response('upstream error', { status: 502 });
   }
@@ -49,7 +43,5 @@ export async function onRequestGet(context) {
   if (!out.has('Content-Type')) out.set('Content-Type', 'audio/mpeg');
   out.set('Cache-Control', 'public, max-age=3600');
   out.set('Access-Control-Allow-Origin', '*');
-  /* 调试头：观察边缘缓存命中情况（MISS/EXPIRED=回源，HIT=缓存直出） */
-  out.set('X-Upstream-Cache', up.headers.get('cf-cache-status') || '-');
   return new Response(up.body, { status: up.status, headers: out });
 }
