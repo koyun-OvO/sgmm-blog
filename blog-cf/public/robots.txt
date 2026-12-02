@@ -3,3 +3,5 @@ Allow: /
 Disallow: /admin.html
 Disallow: /editor.html
 Disallow: /api/
+
+Sitemap: https://sgmm.top/sitemap.xml

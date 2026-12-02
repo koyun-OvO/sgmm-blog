@@ -1,0 +1,36 @@
+name: Backup site content
+
+# 每天自动把线上内容拉回来备份进仓库（git 历史 = 版本化备份）
+# 数据源：/api/content（文章/项目/碎碎念/音乐歌单/站点文案）+ /api/comments（留言板）
+on:
+  schedule:
+    - cron: '30 21 * * *'   # UTC 21:30 = 北京时间次日 05:30
+  workflow_dispatch: {}      # 允许手动触发
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch live content
+        run: |
+          mkdir -p backup
+          curl -sfL --max-time 60 "https://sgmm.top/api/content" -o backup/content.json || echo "FETCH_CONTENT_FAILED" >> $GITHUB_ENV
+          curl -sfL --max-time 30 "https://sgmm.top/api/comments?page=moments" -o backup/comments-moments.json || echo "FETCH_COMMENTS_FAILED" >> $GITHUB_ENV
+
+      - name: Commit backup if changed
+        run: |
+          git config user.name "backup-bot"
+          git config user.email "actions@github.com"
+          git add backup/
+          if git diff --cached --quiet; then
+            echo "no changes, skip commit"
+          else
+            git commit -m "auto backup $(date -u +%F)"
+            git push
+          fi
