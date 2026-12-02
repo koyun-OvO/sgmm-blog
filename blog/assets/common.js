@@ -1,4 +1,6 @@
 /* 公共脚本：花瓣背景 / toast / 播放器 / 返回顶部 / 内容加载 */
+/* 全站版本号：页脚自动显示（每次推送末位+1，只改这一处即可） */
+window.SG_VERSION='0.7.9';
 /* 内容加载器：部署在服务器上时优先读线上数据（管理后台保存的），本地打开时读 assets/content.js */
 window.loadContent=async function(){
   try{
@@ -258,8 +260,56 @@ window.__IN_FRAME__ = (window.top !== window.self);
         },260);
       });
       el.addEventListener('playing',()=>{recover=0});
+      /* 卡顿信号 → 立即中止下一首预缓冲，把带宽全部让给当前歌 */
+      el.addEventListener('waiting',()=>{if(window.__sgStopPreBuf)window.__sgStopPreBuf()});
+      el.addEventListener('stalled',()=>{if(window.__sgStopPreBuf)window.__sgStopPreBuf()});
+      /* 缓冲有进展时尝试预缓冲下一首（内部有余量门槛，余量不足自动跳过） */
+      el.addEventListener('progress',()=>{if(window.__sgPreBufNext)window.__sgPreBufNext()});
       return el;
     }
+
+    /* ---- 下一首预缓冲（自适应安全策略）----
+       原则：绝不抢正在播的歌的带宽。
+       1) 仅当当前歌缓冲余量 ≥20 秒、或整首已缓冲完时才预拉下一首；
+       2) 当前歌出现 waiting/stalled（网络紧张）→ 立即中止预拉；
+       3) 切歌时中止预拉，让新歌独占带宽。
+       /api/audio 带 Cache-Control: max-age=3600，预拉的数据会进浏览器
+       HTTP 缓存，正式切到该 URL 时直接命中缓存，起播几乎零等待。 */
+    let preEl=null,preUrl='';
+    function bufAhead(){
+      try{
+        if(!el)return 0;
+        for(let i=0;i<el.buffered.length;i++){
+          if(el.buffered.start(i)<=el.currentTime&&el.currentTime<=el.buffered.end(i))
+            return el.buffered.end(i)-el.currentTime;
+        }
+      }catch(e){}
+      return 0;
+    }
+    function stopPreBuf(){
+      if(preEl&&preUrl){
+        preUrl='';
+        try{preEl.pause();preEl.removeAttribute('src');preEl.load()}catch(e){}
+      }
+    }
+    function preBufNext(){
+      try{
+        if(!el||!playing||!plist||plist.length<2)return;
+        const nxt=plist[(pIdx+1)%plist.length];
+        if(!nxt||!nxt.url)return;
+        const u=proxAudio(nxt.url);
+        if(preUrl===u)return;               /* 已经在预拉这首 */
+        if(preUrl)stopPreBuf();
+        const d=el.duration;
+        let full=false;
+        try{full=!!(d&&isFinite(d)&&el.buffered.length&&el.buffered.end(el.buffered.length-1)>=d-1.5)}catch(e){}
+        if(!full&&bufAhead()<20)return;     /* 余量不足：网络紧张，不预缓冲 */
+        if(!preEl){preEl=new Audio();preEl.preload='auto';preEl.muted=true;preEl.volume=0}
+        preUrl=u;preEl.src=u;preEl.load();
+      }catch(e){}
+    }
+    window.__sgStopPreBuf=stopPreBuf;
+    window.__sgPreBufNext=preBufNext;
 
     /* 频谱接入已彻底移除：audio 一旦接进 Web Audio 的 AnalyserNode，
        只要 AudioContext 处于 suspended（无手势 / 切 tab / 切页面后），
@@ -360,6 +410,7 @@ window.__IN_FRAME__ = (window.top !== window.self);
 
     function startAudio(s,seekTo){
       const a=audioEl();
+      stopPreBuf();           /* 切歌：中止预缓冲，让新歌独占带宽 */
       playing=false;          /* 切歌期间关掉「中断自愈」，避免把上一首拉回来 */
       a.pause();
       a.muted=false;
@@ -817,11 +868,11 @@ window.__IN_FRAME__ = (window.top !== window.self);
 /* ---------- 表情选择器（碎碎念/留言板/编辑器共用）：分类+分页+跟随滚动 ---------- */
 (function(){
   const RECENT_KEY='sg_emoji_recent';
-  const RECENT_SEED=['✿','😊','🌸','❤️','⭐','✨','🎀','👍','🥰','😭','😴','🎉','🐱','🍓','🤔','🌙'];
+  const RECENT_SEED=['🫠','🥺','✿','😊','🌸','❤️','⭐','✨','🎀','👍','🥰','😭','😴','🎉','🐱','🍓','🤔','🌙'];
   const PAGE_SIZE=32;   /* 网格 8 列 × 4 行 */
   const CATS=[
     {name:'常用',recent:true},
-    {name:'心情',icons:['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','🤬','😈','👿','💀','💩','🤡','👻','👽','🤖']},
+    {name:'心情',icons:['🥺','🫠','😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸','😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','🤬','😈','👿','💀','💩','🤡','👻','👽','🤖']},
     {name:'猫猫动物',icons:['🐱','🐈','🐈‍⬛','🐶','🐕','🐩','🐺','🦊','🦝','🐷','🐖','🐗','🐮','🐄','🐂','🐃','🐑','🐐','🦙','🦌','🐎','🫎','🦓','🦒','🐪','🐫','🐭','🐹','🐰','🐇','🐿️','🦫','🦔','🦇','🐻','🐻‍❄️','🐨','🐼','🦥','🦘','🐘','🦏','🦛','🐒','🦍','🙈','🙉','🙊','🦎','🐊','🐢','🐍','🐲','🐉','🦕','🦖','🐸','🐧','🐤','🐣','🐥','🐦','🦆','🦢','🦜','🦅','🦉','🕊️','🦩','🦚','🦃','🐓','🐔','🦋','🐛','🐜','🐝','🐞','🦗','🕷️','🦂','🦟','🐌','🐚','🐙','🦑','🦐','🦞','🦀','🐠','🐟','🐡','🐬','🐳','🐋','🦈','🦭','🐾']},
     {name:'食物',icons:['🍓','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🍆','🥑','🥦','🥬','🥒','🌶️','🌽','🥕','🧄','🧅','🥔','🍠','🍄','🥜','🌰','🍞','🥐','🥖','🥨','🥯','🥞','🧇','🧈','🍳','🥓','🍔','🍟','🍕','🌭','🥪','🌮','🌯','🥙','🍜','🍝','🍣','🍱','🍛','🍚','🍙','🍘','🍥','🥟','🥠','🥡','🍢','🍡','🍧','🍨','🍦','🥧','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿','🍩','🍪','☕','🍵','🧋','🧃','🥤','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🥛','🍯','🧂','🍎','🍏','🍐','🍊','🍋','🍌','🍉','🍇','🫐','🍈']},
     {name:'花与自然',icons:['🌸','💮','🏵️','🌹','🥀','🌺','🌻','🌼','🌷','🪷','💐','🌾','🌿','☘️','🍀','🍁','🍂','🍃','🌱','🌲','🌳','🌴','🌵','🎍','🪴','🎋','🌊','💧','💦','☔','☂️','🌈','☀️','🌤️','⛅','🌥️','☁️','🌧️','⛈️','🌩️','🌨️','❄️','☃️','⛄','🌬️','💨','🌪️','🌫️','🔥','⭐','🌟','✨','⚡','☄️','💫','🌙','🌚','🌝','🌞','🌛','🌜','🌕','🌖','🌗','🌘','🌑','🌒','🌓','🌔','🌍','🪨','🏔️','⛰️','🏕️','🏖️','🏜️','🌋','🗺️','🧭']},
@@ -1034,4 +1085,16 @@ window.__IN_FRAME__ = (window.top !== window.self);
     }
     return {open,close,toggle:()=>mask&&mask.classList.contains('show')?close():open()};
   })();
+})();
+
+/* ---------- 页脚版本号：所有带 .foot-note 的页面自动追加 v x.y.z ---------- */
+(function(){
+  const v=window.SG_VERSION||'';
+  if(!v)return;
+  document.querySelectorAll('.foot-note').forEach(f=>{
+    if(!f.dataset.verDone){
+      f.dataset.verDone='1';
+      if(!/v\d/.test(f.textContent))f.textContent+=' · v'+v;
+    }
+  });
 })();
