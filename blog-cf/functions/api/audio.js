@@ -26,7 +26,13 @@ export async function onRequestGet(context) {
 
   let up;
   try {
-    up = await fetch(target, { headers, redirect: 'follow' });
+    /* 边缘缓存：同 URL 的音频在 CF 边缘缓存 1 天，重复播放/拖动进度条不再打回源站，
+       国内跨境链路只走一次。Range 请求由 CF 边缘按缓存对象直接切 206 */
+    up = await fetch(target, {
+      headers,
+      redirect: 'follow',
+      cf: { cacheEverything: true, cacheTtl: 86400 },
+    });
   } catch (e) {
     return new Response('upstream error', { status: 502 });
   }
@@ -43,5 +49,7 @@ export async function onRequestGet(context) {
   if (!out.has('Content-Type')) out.set('Content-Type', 'audio/mpeg');
   out.set('Cache-Control', 'public, max-age=3600');
   out.set('Access-Control-Allow-Origin', '*');
+  /* 调试头：观察边缘缓存命中情况（MISS/EXPIRED=回源，HIT=缓存直出） */
+  out.set('X-Upstream-Cache', up.headers.get('cf-cache-status') || '-');
   return new Response(up.body, { status: up.status, headers: out });
 }
