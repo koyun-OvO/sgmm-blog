@@ -12,7 +12,7 @@
 <meta property="og:title" content="项目详情 · 圣光猫猫">
 <meta property="og:description" content="圣光猫猫(koyun)的项目详情">
 <meta property="og:url" content="https://sgmm.top/project">
-<meta property="og:image" content="https://sgmm.top/assets/avatar.jpg">
+<meta property="og:image" content="https://sgmm.top/assets/og.png">
 <link rel="canonical" href="https://sgmm.top/project">
 <title>项目 · 圣光猫猫</title>
 <link rel="stylesheet" href="assets/style.css?v=0.7.9">
@@ -39,8 +39,8 @@
 .pp-desc{color:var(--ink-soft);font-size:14.6px;line-height:1.8;margin-top:14px}
 .pp-body{color:#544c5c;font-size:15.2px;margin-top:18px}
 .pp-body p{margin-bottom:13px;line-height:1.8}
-.pp-body h4{font-size:16px;font-weight:900;margin:20px 0 8px;color:var(--ink)}
-.pp-body h4::before{content:'✿';color:var(--pink);margin-right:7px;font-size:13px}
+.pp-body h2{font-size:16px;font-weight:900;margin:20px 0 8px;color:var(--ink)}
+.pp-body h2::before{content:'✿';color:var(--pink);margin-right:7px;font-size:13px}
 .pp-links{margin-top:22px;padding-top:18px;border-top:1.5px dashed rgba(244,143,184,.35)}
 .pp-links-title{font-family:var(--round);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--ink-soft);margin-bottom:12px}
 .pp-links-title::before{content:'✿';color:#fff;background:linear-gradient(135deg,var(--pink),var(--lav));border-radius:7px;padding:2px 6px;margin-right:8px;font-size:11px}
@@ -145,7 +145,7 @@ function parseBody(t){
     if(list){out.push(['ul',list]);list=null}};
   (t||'').split('\n').forEach(l=>{
     if(!l.trim()){flush();return}
-    if(/^##\s*/.test(l)){flush();out.push(['h4',l.replace(/^##\s*/,'')])}
+    if(/^##\s*/.test(l)){flush();out.push(['h2',l.replace(/^##\s*/,'')])}
     else if(/^[-*]\s+/.test(l)){flush();(list=list||[]).push(l.replace(/^[-*]\s+/,''))}
     else if(/^>\s?/.test(l)){flush();out.push(['quote',l.replace(/^>\s?/,'')])}
     else buf.push(l);
@@ -173,7 +173,7 @@ function show(i){
   document.getElementById('ppBody').innerHTML=body.length
     ? body.map(([t,txt])=>{
         if(t==='p')return `<p>${inlineHtml(txt)}</p>`;
-        if(t==='h4')return `<h4>${esc(txt)}</h4>`;
+        if(t==='h2')return `<h2>${esc(txt)}</h2>`;
         if(t==='quote')return `<blockquote>${inlineHtml(txt)}</blockquote>`;
         if(t==='ul')return '<ul>'+txt.map(li=>'<li>'+inlineHtml(li)+'</li>').join('')+'</ul>';
         return '';

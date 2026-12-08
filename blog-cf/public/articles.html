@@ -12,7 +12,7 @@
 <meta property="og:title" content="文章 · 圣光猫猫">
 <meta property="og:description" content="圣光猫猫(koyun)的博客文章列表">
 <meta property="og:url" content="https://sgmm.top/articles">
-<meta property="og:image" content="https://sgmm.top/assets/avatar.jpg">
+<meta property="og:image" content="https://sgmm.top/assets/og.png">
 <link rel="canonical" href="https://sgmm.top/articles">
 <title>文章 · 圣光猫猫</title>
 <link rel="stylesheet" href="assets/style.css?v=0.7.9">
@@ -84,7 +84,7 @@ function parseBody(t){
   const flush=()=>{if(buf.length){out.push(['p',buf.join('\n')]);buf=[]}};
   (t||'').split('\n').forEach(l=>{
     if(!l.trim()){flush();return}
-    if(/^##\s*/.test(l)){flush();out.push(['h4',l.replace(/^##\s*/,'')])}
+    if(/^##\s*/.test(l)){flush();out.push(['h2',l.replace(/^##\s*/,'')])}
     else buf.push(l);
   });
   flush();return out.length?out:[['p','（正文为空）']];

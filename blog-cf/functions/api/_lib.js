@@ -3,7 +3,14 @@
 export function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      /* _headers 的 /* 规则不覆盖 Functions 动态响应，这里补齐全站安全头 */
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
+    },
   });
 }
 

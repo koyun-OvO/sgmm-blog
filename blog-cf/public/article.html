@@ -12,7 +12,7 @@
 <meta property="og:title" content="文章 · 圣光猫猫">
 <meta property="og:description" content="圣光猫猫(koyun)的个人博客文章">
 <meta property="og:url" content="https://sgmm.top/article">
-<meta property="og:image" content="https://sgmm.top/assets/avatar.jpg">
+<meta property="og:image" content="https://sgmm.top/assets/og.png">
 <link rel="canonical" href="https://sgmm.top/article">
 <title>文章 · 圣光猫猫</title>
 <link rel="stylesheet" href="assets/style.css?v=0.7.9">
@@ -31,8 +31,8 @@
 .ap-title{font-size:26px;font-weight:900;line-height:1.45;margin-bottom:10px}
 .ap-body{color:#544c5c;font-size:15.4px;margin-top:22px}
 .ap-body p{margin-bottom:13px}
-.ap-body h4{font-size:16.5px;font-weight:900;margin:22px 0 8px;color:var(--ink)}
-.ap-body h4::before{content:'✿';color:var(--pink);margin-right:7px;font-size:13px}
+.ap-body h2{font-size:16.5px;font-weight:900;margin:22px 0 8px;color:var(--ink)}
+.ap-body h2::before{content:'✿';color:var(--pink);margin-right:7px;font-size:13px}
 .ap-nav{display:flex;justify-content:space-between;gap:12px;margin-top:30px}
 .ap-nav a{
   text-decoration:none;font-size:13px;font-weight:700;color:var(--ink-soft);
@@ -112,7 +112,7 @@ function parseBody(t){
     if(list){out.push(['ul',list]);list=null}};
   (t||'').split('\n').forEach(l=>{
     if(!l.trim()){flush();return}
-    if(/^##\s*/.test(l)){flush();out.push(['h4',l.replace(/^##\s*/,'')])}
+    if(/^##\s*/.test(l)){flush();out.push(['h2',l.replace(/^##\s*/,'')])}
     else if(/^[-*]\s+/.test(l)){flush();(list=list||[]).push(l.replace(/^[-*]\s+/,''))}
     else if(/^>\s?/.test(l)){flush();out.push(['quote',l.replace(/^>\s?/,'')])}
     else buf.push(l);
@@ -140,15 +140,21 @@ function seoFor(a){
     headline:a.title, description:a.excerpt||'',
     datePublished:a.createdAt||a.date, dateModified:a.updatedAt||a.createdAt||a.date,
     author:{'@type':'Person',name:'圣光猫猫',url:'https://sgmm.top/'},
-    mainEntityOfPage:url, image:'https://sgmm.top/assets/avatar.jpg'
+    mainEntityOfPage:url, image:'https://sgmm.top/assets/og.png'
   });
 }
 
+/* 文章找不到：noindex 防搜索引擎收录空壳页 + canonical 让位给文章列表 */
+function markNoIndex(){
+  if(document.querySelector('meta[name="robots"][data-dyn]'))return;
+  const m=document.createElement('meta');m.name='robots';m.content='noindex';m.setAttribute('data-dyn','1');document.head.appendChild(m);
+  const c=document.querySelector('link[rel="canonical"]');if(c)c.href='https://sgmm.top/articles';
+}
 let cur=-1;
 function show(i){
   cur=i;
   const a=ARTS[cur];
-  if(!a){document.getElementById('apTitle').textContent='文章不存在或已被删除';return}
+  if(!a){document.getElementById('apTitle').textContent='文章不存在或已被删除';markNoIndex();return}
   seoFor(a);
   document.getElementById('apTag').textContent=a.tag;
   document.getElementById('apDate').textContent=a.date;
@@ -156,7 +162,7 @@ function show(i){
   document.getElementById('apTitle').textContent=a.title;
   document.getElementById('apBody').innerHTML=a.body.map(([t,txt])=>{
   if(t==='p')return `<p>${inlineHtml(txt)}</p>`;
-  if(t==='h4')return `<h4>${esc(txt)}</h4>`;
+  if(t==='h2')return `<h2>${esc(txt)}</h2>`;
   if(t==='quote')return `<blockquote>${inlineHtml(txt)}</blockquote>`;
   if(t==='ul')return '<ul>'+txt.map(li=>'<li>'+inlineHtml(li)+'</li>').join('')+'</ul>';
   return '';
@@ -171,7 +177,7 @@ document.getElementById('apNext').addEventListener('click',()=>{if(cur>0&&ARTS[c
 (async()=>{
   const BLOG=await window.loadContent();
   ARTS=((BLOG&&BLOG.articles)||[]).map(a=>({...a,body:parseBody(a.bodyText)}));
-  if(!ARTS.length){document.getElementById('apTitle').textContent='还没有文章';document.getElementById('apBody').innerHTML='<p>去管理后台写第一篇吧～</p>';return}
+  if(!ARTS.length){document.getElementById('apTitle').textContent='还没有文章';document.getElementById('apBody').innerHTML='<p>去管理后台写第一篇吧～</p>';markNoIndex();return}
   if(qSlug){
     cur=ARTS.findIndex(a=>a.slug===qSlug);
   }else if(qId!==null){
@@ -180,7 +186,7 @@ document.getElementById('apNext').addEventListener('click',()=>{if(cur>0&&ARTS[c
     if(ARTS[i]&&ARTS[i].slug)location.replace('article.html?slug='+encodeURIComponent(ARTS[i].slug));
     cur=i;
   }
-  if(cur<0||!ARTS[cur]){document.getElementById('apTitle').textContent='文章不存在或已被删除';return}
+  if(cur<0||!ARTS[cur]){document.getElementById('apTitle').textContent='文章不存在或已被删除';markNoIndex();return}
   show(cur);
   /* 留言板：page 跟随文章门牌号（旧 article-<排位> 键无留言数据，无缝切换） */
   const cmtBox=document.getElementById('cmtBox');
