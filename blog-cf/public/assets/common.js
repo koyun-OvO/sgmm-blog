@@ -1,6 +1,6 @@
 /* 公共脚本：花瓣背景 / toast / 播放器 / 返回顶部 / 内容加载 */
 /* 全站版本号：页脚自动显示（每次推送末位+1，只改这一处即可） */
-window.SG_VERSION='0.7.9';
+window.SG_VERSION='0.8.0';
 /* 内容加载器：部署在服务器上时优先读线上数据（管理后台保存的），本地打开时读 assets/content.js */
 window.loadContent=async function(){
   try{
