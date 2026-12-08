@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fdf7fa">
+<title>页面走丢了 · 圣光猫猫</title>
+<link rel="stylesheet" href="assets/style.css?v=0.7.9">
+<style>
+/* 404 专属：居中走丢卡片 */
+.nf-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.nf-card{
+  max-width:460px;width:100%;text-align:center;padding:52px 40px 46px;border-radius:26px;
+  background:var(--glass);backdrop-filter:blur(12px);border:none;
+  box-shadow:0 14px 44px rgba(200,160,185,.16);
+}
+.nf-emoji{font-size:44px;line-height:1;margin-bottom:14px}
+.nf-code{font-family:var(--round);font-size:12px;letter-spacing:4px;color:var(--ink-soft);margin-bottom:10px}
+.nf-title{font-size:19px;font-weight:900;color:var(--ink);letter-spacing:1px;margin-bottom:12px}
+.nf-desc{font-family:var(--round);font-size:12.5px;color:var(--ink-soft);letter-spacing:.8px;line-height:1.9;margin-bottom:26px}
+.nf-btn{
+  display:inline-block;text-decoration:none;font-family:var(--round);font-weight:700;font-size:13px;
+  letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#f48fb8,#cbbcf0);
+  padding:11px 30px;border-radius:999px;border:none;cursor:pointer;transition:all .22s;
+}
+.nf-btn:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.08)}
+.nf-links{margin-top:22px;font-family:var(--round);font-size:11.5px;letter-spacing:1px;color:var(--ink-soft)}
+.nf-links a{color:var(--ink-soft);text-decoration:none;border-bottom:1px dashed rgba(224,112,143,.5)}
+.nf-links a:hover{color:#e0708f}
+</style>
+</head>
+<body data-page="404">
+<div id="petals"></div>
+
+<div class="nf-wrap">
+  <div class="nf-card">
+    <div class="nf-emoji">🐾</div>
+    <div class="nf-code">ERROR 404 · NOT FOUND</div>
+    <div class="nf-title">页面走丢啦</div>
+    <div class="nf-desc">这个小角落里什么都没有……<br>大概是被猫猫叼去垫窝了</div>
+    <a class="nf-btn" href="/">回首页</a>
+    <div class="nf-links">
+      也可以去：
+      <a href="/articles.html">文章</a> ·
+      <a href="/moments.html">碎碎念</a> ·
+      <a href="/music.html">音乐台</a>
+    </div>
+  </div>
+</div>
+
+<script src="assets/common.js?v=0.7.9"></script>
+</body>
+</html>

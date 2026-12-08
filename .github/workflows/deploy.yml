@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'backup/**'          # 每日备份提交不需要重新部署
+      - 'blog/**'            # 本地开发目录（server.js/data）不影响线上，不触发部署
   workflow_dispatch: {}   # 也允许在 GitHub 页面手动触发
 
 jobs:

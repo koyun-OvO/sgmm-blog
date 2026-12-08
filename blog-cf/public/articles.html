@@ -89,17 +89,18 @@ function renderCards(){
   listEl.innerHTML='';
   ARTICLES.forEach((a,idx)=>{
     const card=document.createElement('div');
-    const colorCls=a.tagColor&&a.tagColor!=='pink'?' c-'+a.tagColor:'';
-    card.className='article-card reveal'+colorCls;
+    /* 颜色类名走白名单（可选 mint/gold/gray，空=默认粉），防异常数据注入 class */
+    const tc=['mint','gold','gray'].includes(a.tagColor)?a.tagColor:'';
+    card.className='article-card reveal'+(tc?' c-'+tc:'');
     card.innerHTML=`
-      <div class="art-cover"><div class="art-cover-no">${a.no||String(idx+1).padStart(2,'0')}</div></div>
+      <div class="art-cover"><div class="art-cover-no">${esc(a.no||String(idx+1).padStart(2,'0'))}</div></div>
       <div class="art-body">
         <div class="art-meta">
-          <span class="art-tag ${a.tagColor}">${a.tag}</span>
+          <span class="art-tag ${tc}">${esc(a.tag)}</span>
           <span>${esc(a.date)}</span>
         </div>
-        <div class="art-title">${a.title}</div>
-        <div class="art-excerpt">${a.excerpt}</div>
+        <div class="art-title">${esc(a.title)}</div>
+        <div class="art-excerpt">${esc(a.excerpt)}</div>
         <div class="art-foot">
           <span class="art-read">${esc(a.read)} 阅读时长</span>
           <span class="art-more">阅读全文 <span class="arr">▸</span></span>

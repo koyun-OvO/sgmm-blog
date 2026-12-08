@@ -12,7 +12,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const ROOT = __dirname;
+const ROOT = __dirname;  /* data/ 与密钥所在地（本地运行时数据） */
+/* 站点静态文件唯一来源：本地与线上同一份，物理上不可能再出现两份漂移 */
+const SITE = path.join(__dirname, '..', 'blog-cf', 'public');
 const PORT = process.env.PORT || 3000;
 
 /* ---------- 在线编辑后台：数据目录与登录态 ---------- */
@@ -45,7 +47,7 @@ function readContentData() {
   let d = readJSONFile(CONTENT_FILE);
   if (d) return d;
   try { // 首次运行：执行 assets/content.js 取出数据（兼容无引号 key 与注释）
-    const js = fs.readFileSync(path.join(ROOT, 'assets', 'content.js'), 'utf8');
+    const js = fs.readFileSync(path.join(SITE, 'assets', 'content.js'), 'utf8');
     const fn = new Function('window', js + '\n;return window.BLOG_CONTENT;');
     d = fn({});
     if (d && Array.isArray(d.articles)) return d;
@@ -55,7 +57,7 @@ function readContentData() {
 function writeContentData(d) {
   fs.writeFileSync(CONTENT_FILE, JSON.stringify(d, null, 2));
   // 同步回写静态文件，纯静态访问的场景也能拿到最新内容
-  fs.writeFileSync(path.join(ROOT, 'assets', 'content.js'),
+  fs.writeFileSync(path.join(SITE, 'assets', 'content.js'),
     '/* 圣光猫猫博客内容数据（由管理后台生成） */\nwindow.BLOG_CONTENT = ' + JSON.stringify(d, null, 2) + ';\n');
 }
 function readBody(req) {
@@ -357,14 +359,25 @@ const MIME = {
 function serveStatic(req, res, urlPath) {
   let p = urlPath === '/' ? '/index.html' : urlPath;
   p = decodeURIComponent(p.split('?')[0]);
-  const file = path.join(ROOT, p);
-  if (!file.startsWith(ROOT)) { res.writeHead(403); res.end('forbidden'); return; }
+  const file = path.join(SITE, p);
+  if (!file.startsWith(SITE)) { res.writeHead(403); res.end('forbidden'); return; }
   const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
   const ext = path.extname(file).toLowerCase();
   /* HTML 不缓存（改完刷新立刻生效）；静态资源短缓存 */
   const cache = (ext === '.html' || ext === '.htm') ? 'no-cache, no-store, must-revalidate' : 'public, max-age=120';
   fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 Not Found'); return; }
+    if (err || !st.isFile()) {
+      /* 统一走丢页：与线上 404.html 同一份 */
+      try {
+        const nf = path.join(SITE, '404.html');
+        if (fs.existsSync(nf)) {
+          res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(fs.readFileSync(nf));
+          return;
+        }
+      } catch (e) { /* 降级为纯文本 */ }
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('404 Not Found'); return;
+    }
     /* ---- Range 支持：音频/视频拖动进度、跨页续播必须依赖 206 分段 ---- */
     const range = req.headers.range;
     if (range) {
@@ -462,7 +475,7 @@ async function fetchQQPlayUrl(mid) {
 }
 
 /* ---------- 本地音乐：扫描 assets/music/ 目录 ---------- */
-const MUSIC_DIR = path.join(ROOT, 'assets', 'music');
+const MUSIC_DIR = path.join(SITE, 'assets', 'music');
 const AUDIO_EXT = ['.mp3', '.m4a', '.flac', '.wav', '.ogg'];
 function listMusicFiles() {
   try {

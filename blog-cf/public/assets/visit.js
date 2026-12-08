@@ -9,6 +9,29 @@
     document.head.appendChild(st);
   }catch(e){}
 
+  /* ③ 管理登录过期自愈：任何 /api/* 返回 401/403 时，说明本地存的
+     登录凭证已过期（服务端只发 7 天），清掉它并广播事件，
+     让界面从「站长模式」回到普通状态，而不是反复报错。
+     登录接口本身（/api/admin/login）除外——输错密码不该清已有会话。 */
+  if(!window.__sgAuthPatch){
+    window.__sgAuthPatch=true;
+    const of=window.fetch;
+    window.fetch=function(){
+      return of.apply(this,arguments).then(r=>{
+        try{
+          const u=typeof r.url==='string'?r.url:'';
+          if((r.status===401||r.status===403)
+             &&u.indexOf('/api/')>-1&&u.indexOf('/api/admin/login')<0
+             &&window.localStorage.getItem('sg_token')){
+            window.localStorage.removeItem('sg_token');
+            window.dispatchEvent(new CustomEvent('sg-auth-change'));
+          }
+        }catch(e){}
+        return r;
+      });
+    };
+  }
+
   /* ② 今日访客：拉不到数据就不显示，绝不打扰页脚 */
   if(window.__sgVisitDone)return;
   window.__sgVisitDone=true;

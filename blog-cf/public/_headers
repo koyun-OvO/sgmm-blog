@@ -1,3 +1,10 @@
+# 全站安全响应头（X-Frame-Options 同源放行外壳 iframe，与架构不冲突）
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+
 # Cloudflare Pages 缓存策略（精确路径，避免规则叠加）
 # JS/CSS/图片内容变更时必带 ?v= 版本号升级，可放心长缓存 7 天
 /assets/style.css
