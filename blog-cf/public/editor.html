@@ -382,12 +382,30 @@ function renderForm(){
   const dl=$('fDel');if(dl)dl.addEventListener('click',del);
 }
 
+/* slug 生成（与 functions/api/content.js 同一套规则）：日期 8 位 + 标题哈希 4 位 base36，查重 */
+function genSlug(date, title, taken) {
+  const d = String(date || '').replace(/[^0-9]/g, '').slice(0, 8) || '00000000';
+  const s = String(title || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const base = d + '-' + (h % 1679616).toString(36).padStart(4, '0');
+  let slug = base, i = 2;
+  while (taken.has(slug)) slug = base + '-' + i++;
+  taken.add(slug);
+  return slug;
+}
+function dateKey(s) {
+  const m = String(s || '').match(/(\d{4})[.\/\-](\d{1,2})[.\/\-](\d{1,2})/);
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : new Date().toISOString().slice(0, 10);
+}
+
 /* ---------- 保存 / 删除 ---------- */
 async function save(){
   if(tab==='articles'){
     const title=$('fTitle').value.trim(), body=$('fBody').value;
     if(!title){toastMsg('还没写标题呢～');return}
     if(!body.trim()){toastMsg('正文还没写呢～');return}
+    const prev=editing&&!editing.isNew?content.articles[editing.idx]:null;
     const item={
       tag:$('fTag').value.trim()||'随笔',
       tagColor:$('fTagColor').value,
@@ -395,8 +413,19 @@ async function save(){
       read:$('fRead').value.trim()||estimateRead(body),
       title, excerpt:autoExcerpt(body), bodyText:body
     };
-    if(editing&&!editing.isNew)content.articles[editing.idx]=item;
-    else content.articles.unshift(item);
+    if(prev){
+      /* 编辑：门牌号与创建时间永不改变（外链不失效），只记更新时间 */
+      item.slug=prev.slug||genSlug(item.date,item.title,new Set(content.articles.map(a=>a.slug).filter(Boolean)));
+      item.createdAt=prev.createdAt||dateKey(item.date);
+      item.updatedAt=new Date().toISOString().slice(0,10);
+      content.articles[editing.idx]=item;
+    }else{
+      /* 新文章：发独立门牌号 */
+      item.createdAt=dateKey(item.date);
+      item.updatedAt=item.createdAt;
+      item.slug=genSlug(item.date,item.title,new Set(content.articles.map(a=>a.slug).filter(Boolean)));
+      content.articles.unshift(item);
+    }
     content.articles.forEach((a,i)=>a.no=String(i+1).padStart(2,'0'));
   }else{
     const name=$('fName').value.trim(), desc=$('fDesc').value.trim();

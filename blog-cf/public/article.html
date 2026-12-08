@@ -7,6 +7,13 @@
 <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
+<meta property="og:site_name" content="圣光猫猫 · SHENGUANG.NEKO">
+<meta property="og:type" content="article">
+<meta property="og:title" content="文章 · 圣光猫猫">
+<meta property="og:description" content="圣光猫猫(koyun)的个人博客文章">
+<meta property="og:url" content="https://sgmm.top/article">
+<meta property="og:image" content="https://sgmm.top/assets/avatar.jpg">
+<link rel="canonical" href="https://sgmm.top/article">
 <title>文章 · 圣光猫猫</title>
 <link rel="stylesheet" href="assets/style.css?v=0.7.9">
 <style>
@@ -114,13 +121,35 @@ function parseBody(t){
 }
 let ARTS=[];
 const params=new URLSearchParams(location.search);
-let cur=parseInt(params.get('id')||'0',10)||0;
+const qSlug=params.get('slug')||'';          /* 新：独立门牌号 */
+const qId=params.get('id');                  /* 旧：排位编号（兼容重定向） */
 
+/* 按文章更新 SEO 元数据（分享卡片 / canonical / 结构化数据） */
+function seoFor(a){
+  const url='https://sgmm.top/article?slug='+encodeURIComponent(a.slug);
+  document.title=a.title+' · 圣光猫猫';
+  const set=(sel,attr,v)=>{const el=document.querySelector(sel);if(el)el.setAttribute(attr,v)};
+  set('meta[property="og:title"]','content',a.title);
+  set('meta[property="og:description"]','content',a.excerpt||a.title);
+  set('meta[property="og:url"]','content',url);
+  set('link[rel="canonical"]','href',url);
+  let ld=document.getElementById('ldArticle');
+  if(!ld){ld=document.createElement('script');ld.type='application/ld+json';ld.id='ldArticle';document.head.appendChild(ld)}
+  ld.textContent=JSON.stringify({
+    '@context':'https://schema.org','@type':'BlogPosting',
+    headline:a.title, description:a.excerpt||'',
+    datePublished:a.createdAt||a.date, dateModified:a.updatedAt||a.createdAt||a.date,
+    author:{'@type':'Person',name:'圣光猫猫',url:'https://sgmm.top/'},
+    mainEntityOfPage:url, image:'https://sgmm.top/assets/avatar.jpg'
+  });
+}
+
+let cur=-1;
 function show(i){
   cur=i;
   const a=ARTS[cur];
   if(!a){document.getElementById('apTitle').textContent='文章不存在或已被删除';return}
-  document.title=a.title+' · 圣光猫猫';
+  seoFor(a);
   document.getElementById('apTag').textContent=a.tag;
   document.getElementById('apDate').textContent=a.date;
   document.getElementById('apRead').textContent=a.read+'阅读';
@@ -137,16 +166,25 @@ function show(i){
   if(cur>0&&ARTS[cur-1]){n.textContent=ARTS[cur-1].title+' ▸';n.style.visibility='visible'}else n.style.visibility='hidden';
   window.scrollTo({top:0,behavior:'smooth'});
 }
-document.getElementById('apPrev').addEventListener('click',()=>{if(ARTS[cur+1])location.href='article.html?id='+(cur+1)});
-document.getElementById('apNext').addEventListener('click',()=>{if(cur>0)location.href='article.html?id='+(cur-1)});
+document.getElementById('apPrev').addEventListener('click',()=>{if(ARTS[cur+1])location.href='article.html?slug='+encodeURIComponent(ARTS[cur+1].slug||'')});
+document.getElementById('apNext').addEventListener('click',()=>{if(cur>0&&ARTS[cur-1])location.href='article.html?slug='+encodeURIComponent(ARTS[cur-1].slug||'')});
 (async()=>{
   const BLOG=await window.loadContent();
   ARTS=((BLOG&&BLOG.articles)||[]).map(a=>({...a,body:parseBody(a.bodyText)}));
   if(!ARTS.length){document.getElementById('apTitle').textContent='还没有文章';document.getElementById('apBody').innerHTML='<p>去管理后台写第一篇吧～</p>';return}
-  show(Math.min(cur,ARTS.length-1));
-  /* 留言板：文章加载完再初始化，page 跟随文章 id */
+  if(qSlug){
+    cur=ARTS.findIndex(a=>a.slug===qSlug);
+  }else if(qId!==null){
+    /* 旧排位链接兼容：定位到文章后 replace 跳到门牌号地址 */
+    const i=Math.min(parseInt(qId,10)||0,ARTS.length-1);
+    if(ARTS[i]&&ARTS[i].slug)location.replace('article.html?slug='+encodeURIComponent(ARTS[i].slug));
+    cur=i;
+  }
+  if(cur<0||!ARTS[cur]){document.getElementById('apTitle').textContent='文章不存在或已被删除';return}
+  show(cur);
+  /* 留言板：page 跟随文章门牌号（旧 article-<排位> 键无留言数据，无缝切换） */
   const cmtBox=document.getElementById('cmtBox');
-  cmtBox.setAttribute('data-comments-page','article-'+cur);
+  cmtBox.setAttribute('data-comments-page','article-'+(ARTS[cur].slug||String(cur)));
   cmtBox.style.maxWidth='760px';cmtBox.style.marginTop='18px';
   if(window.Comments&&window.Comments._boot)window.Comments._boot();
 })();

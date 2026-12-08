@@ -7,10 +7,18 @@
 <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
 <meta name="description" content="圣光猫猫(koyun)的个人博客：CS2 ZE 玩家，记录文章、碎碎念、项目与游戏日常。">
 <meta name="theme-color" content="#fdf7fa">
+<meta property="og:site_name" content="圣光猫猫 · SHENGUANG.NEKO">
+<meta property="og:type" content="website">
+<meta property="og:title" content="文章 · 圣光猫猫">
+<meta property="og:description" content="圣光猫猫(koyun)的博客文章列表">
+<meta property="og:url" content="https://sgmm.top/articles">
+<meta property="og:image" content="https://sgmm.top/assets/avatar.jpg">
+<link rel="canonical" href="https://sgmm.top/articles">
 <title>文章 · 圣光猫猫</title>
 <link rel="stylesheet" href="assets/style.css?v=0.7.9">
 </head>
 <body data-page="articles">
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">圣光猫猫的博客文章</h1>
 
 <div class="bg-photo"></div>
 <div class="bg-veil"></div>
@@ -106,8 +114,8 @@ function renderCards(){
           <span class="art-more">阅读全文 <span class="arr">▸</span></span>
         </div>
       </div>`;
-    const myIdx=idx;
-    card.addEventListener('click',()=>{location.href='article.html?id='+myIdx});
+    const mySlug=a.slug||'';
+    card.addEventListener('click',()=>{location.href='article.html?slug='+encodeURIComponent(mySlug)});
     listEl.appendChild(card);
   });
 }
